@@ -16,7 +16,7 @@
 //   FILTER       — substring; only test pages whose path includes it
 
 import { chromium } from 'playwright';
-import { spawn } from 'node:child_process';
+import { preview } from 'vite';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -34,30 +34,25 @@ async function listPages() {
     .map((name) => `/production/${name}`);
 }
 
-function spawnPreview() {
-  if (process.env.PREVIEW_URL) {return Promise.resolve({ url: process.env.PREVIEW_URL, kill: () => {} });}
-  if (!existsSync('dist/production/index.html')) {
-    console.error('No dist/ — run `npm run build` first.');
-    process.exit(1);
+async function startPreview() {
+  if (process.env.PREVIEW_URL) {
+    return { url: process.env.PREVIEW_URL.replace(/\/$/, ''), close: async () => {} };
   }
-  const port = process.env.PREVIEW_PORT || '9174';
-  const proc = spawn('npx', ['vite', 'preview', '--port', port, '--host'], {
-    stdio: ['ignore', 'pipe', 'inherit'],
-    env: { ...process.env, PREVIEW_PORT: port }
+  if (!existsSync('dist/production/index.html')) {
+    throw new Error('No dist/ — run npm run build first.');
+  }
+  // Read the bound port directly. Vite's terminal output changes with CI colors.
+  const server = await preview({
+    configFile: false,
+    publicDir: false,
+    build: { outDir: 'dist' },
+    preview: { host: '127.0.0.1', port: Number(process.env.PREVIEW_PORT || 0) },
+    logLevel: 'error'
   });
-  return new Promise((resolve, reject) => {
-    let url = '';
-    const onData = (chunk) => {
-      const m = chunk.toString().match(/Local:\s+(https?:\/\/[^\s]+)/);
-      if (m) {
-        url = m[1].replace(/\/$/, '');
-        proc.stdout.off('data', onData);
-        setTimeout(() => resolve({ url, kill: () => proc.kill() }), 400);
-      }
-    };
-    proc.stdout.on('data', onData);
-    proc.on('exit', (code) => { if (!url) {reject(new Error(`preview exited ${code}`));} });
-  });
+  return {
+    url: 'http://127.0.0.1:' + server.httpServer.address().port,
+    close: () => server.close()
+  };
 }
 
 async function checkHeader(page, url) {
@@ -191,12 +186,10 @@ async function checkPage(page, url) {
   return errors;
 }
 
-async function main() {
-  const { url: baseUrl, kill } = await spawnPreview();
+async function checkPages(browser, baseUrl) {
   const pages = await listPages();
   console.log(`→ smoke-testing ${pages.length} pages against ${baseUrl}`);
 
-  const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await ctx.newPage();
 
@@ -213,14 +206,26 @@ async function main() {
     }
   }
 
-  await browser.close();
-  kill();
-
   if (failed) {
     console.log(`\n→ ${failed} page(s) failed`);
-    process.exit(1);
+    process.exitCode = 1;
+    return;
   }
   console.log(`\n→ all ${pages.length} pages passed`);
+}
+
+async function main() {
+  const server = await startPreview();
+  try {
+    const browser = await chromium.launch();
+    try {
+      await checkPages(browser, server.url);
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    await server.close();
+  }
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
