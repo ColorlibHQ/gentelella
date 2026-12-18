@@ -55,7 +55,11 @@ try {
   const title = tools.locator('input[name=title]');
   const snippet = tools.locator('textarea[name=html]');
   const rows = tools.locator('.tool-table tbody');
-  const firstView = await rows.innerText();
+  // Mobile reports stack cells while the builder renders a conventional table.
+  // Compare the visible values and order independently of layout whitespace.
+  const readRows = () => rows.locator('tr').evaluateAll(items =>
+    items.map(tr => [...tr.cells].map(cell => cell.innerText.trim())));
+  const firstView = await readRows();
   assert.ok(firstView.length);
   const titleAtStart = await title.inputValue();
   await title.fill('Quarterly <report>');
@@ -81,7 +85,7 @@ try {
   assert.equal(await tools.locator('.tool-msg').count(), 0);
   await visit('report');
   assert.equal(await tools.locator('.tool-section').first().innerText().then(s => s.toLowerCase()), titleAtStart.toLowerCase());
-  assert.ok((await rows.innerText()).startsWith(firstView));
+  assert.deepEqual((await readRows()).slice(0, firstView.length), firstView);
   assert.deepEqual(errors, []);
   console.log('Gentelella dashboard layout, page export, analyst and reports passed.');
 } finally {
