@@ -29,9 +29,9 @@ async function listPages() {
   const entries = await readdir(dir);
   return entries
     .filter((name) => name.endsWith('.html'))
-    .filter((name) => name.includes(FILTER))
     .sort()
-    .map((name) => `/production/${name}`);
+    .map((name) => `/production/${name}`)
+    .filter((url) => url.includes(FILTER));
 }
 
 async function startPreview() {
@@ -188,6 +188,7 @@ async function checkPage(page, url) {
 
 async function checkPages(browser, baseUrl) {
   const pages = await listPages();
+  assert.ok(pages.length, 'No built pages matched the smoke test filter');
   console.log(`→ smoke-testing ${pages.length} pages against ${baseUrl}`);
 
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
