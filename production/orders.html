@@ -22,8 +22,8 @@
         <h1 class="page-title">Orders</h1>
       </div>
       <div class="page-actions">
-        <button class="btn btn-outline">Export CSV</button>
-        <button class="btn btn-primary">+ Manual order</button>
+        <a href="index.html#recent-orders" class="btn btn-outline">Recent orders</a>
+        <a href="index.html?tool=analyst" class="btn btn-primary">Sales analyst</a>
       </div>
     </div>
   </div>
@@ -39,22 +39,22 @@
     <div class="card-header">
       <div>
         <div class="card-title">All orders</div>
-        <div class="card-subtitle">1,240 results</div>
+        <div id="order-count" class="card-subtitle" role="status">Loading orders…</div>
       </div>
       <div class="card-options">
-        <label style="font-size:11.5px;color:var(--text-muted);margin-right:6px">Status</label>
-        <select class="form-control" style="width:170px;height:32px" aria-label="Filter by status">
-          <option>All statuses</option>
-          <option>Paid</option>
-          <option>Processing</option>
-          <option>Pending</option>
-          <option>Cancelled</option>
+        <label for="order-status" style="font-size:11.5px;color:var(--text-muted);margin-right:6px">Status</label>
+        <select class="form-control" style="width:170px;height:32px" id="order-status" aria-label="Filter by status">
+          <option value="">All statuses</option>
+          <option value="Paid">Paid</option>
+          <option value="Processing">Processing</option>
+          <option value="Pending">Pending</option>
+          <option value="Cancelled">Cancelled</option>
         </select>
       </div>
     </div>
     <div class="card-body p-0">
       <div class="table-responsive">
-        <table class="table" data-datatable data-page-length="10" data-export="orders">
+        <table class="table" data-page-length="10" data-export="orders">
           <thead>
             <tr>
               <th>Order</th>
@@ -81,6 +81,8 @@
 // a hardcoded SEED array — the standard "self-contained demo" mode.
 // Add `?api=1` to the URL to fetch from /api/orders instead. Run the
 // example backend in `examples/express-sqlite/` to see it in action.
+import { initTables } from '/src/v4/tables.js';
+import { escapeHtml } from '/src/v4/markup.js';
 import { useApiMode, seedAdapter, httpAdapter } from '/src/v4/data-adapter.js';
 
 const SEED = [
@@ -114,17 +116,26 @@ const adapter = useApiMode()
   : seedAdapter(SEED);
 
 const tbody = document.getElementById('orders-rows');
+const filter = document.getElementById('order-status');
+const summary = document.getElementById('order-count');
+let requested = new URLSearchParams(location.search).get('status');
+if (requested === null) {
+  try { requested = localStorage.getItem('gentelella.order-status.v1'); }
+  catch { /* Show all orders. */ }
+}
+if ([...filter.options].some(option => option.value === requested)) filter.value = requested;
+filter.disabled = true;
 
 function rowHtml(o) {
   return `
     <tr>
-      <td class="cell-mono"><a href="order_detail.html" style="color:var(--primary);font-weight:var(--font-weight-medium)">${o.id}</a></td>
-      <td><div class="cell-customer"><div class="cell-avatar" style="background:${colorMap[o.avatarColor] || 'var(--primary)'}">${o.initials}</div><span class="cell-strong">${o.customer}</span></div></td>
-      <td>${o.items}</td>
-      <td class="cell-strong">$${o.total}</td>
-      <td><span class="status status-${STATUS[o.status]}">${o.status[0].toUpperCase() + o.status.slice(1)}</span></td>
-      <td style="font-size:12px;color:var(--text-muted)">${o.payment}</td>
-      <td>${o.createdAt}</td>
+      <td class="cell-mono"><a href="order_detail.html" style="color:var(--primary);font-weight:var(--font-weight-medium)">${escapeHtml(o.id)}</a></td>
+      <td><div class="cell-customer"><div class="cell-avatar" style="background:${colorMap[o.avatarColor] || 'var(--primary)'}">${escapeHtml(o.initials)}</div><span class="cell-strong">${escapeHtml(o.customer)}</span></div></td>
+      <td>${escapeHtml(o.items)}</td>
+      <td class="cell-strong">$${escapeHtml(o.total)}</td>
+      <td data-search="${escapeHtml(o.status)}"><span class="status status-${STATUS[o.status]}">${escapeHtml(o.status[0].toUpperCase() + o.status.slice(1))}</span></td>
+      <td style="font-size:12px;color:var(--text-muted)">${escapeHtml(o.payment)}</td>
+      <td>${escapeHtml(o.createdAt)}</td>
       <td><button class="card-opt-btn" aria-label="More"><svg viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="3" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="8" cy="13" r="1.2"/></svg></button></td>
     </tr>`;
 }
@@ -141,16 +152,23 @@ async function load() {
   try {
     const orders = await adapter.list();
     if (!orders.length) {
+      summary.textContent = '0 orders';
       tbody.innerHTML = `<tr><td colspan="8" style="padding:40px;text-align:center;color:var(--text-muted)">No orders yet.</td></tr>`;
       return;
     }
     tbody.innerHTML = orders.map(rowHtml).join('');
+    // Delay the DataTable until the adapter has replaced the loading rows.
+    const table = tbody.closest('table');
+    table.setAttribute('data-datatable', '');
+    await initTables();
+    filter.disabled = false;
   } catch (err) {
+    summary.textContent = 'Could not load orders';
     tbody.innerHTML = `
       <tr><td colspan="8" style="padding:24px">
         <div class="banner banner-danger">
           <svg class="banner-icon" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M5 5l6 6M11 5l-6 6"/></svg>
-          <div class="banner-body"><strong>Failed to load orders.</strong> ${err.message || err}</div>
+          <div class="banner-body"><strong>Failed to load orders.</strong> ${escapeHtml(err.message || err)}</div>
           <div class="banner-actions"><button class="btn btn-outline btn-sm" id="orders-retry">Retry</button></div>
         </div>
       </td></tr>`;

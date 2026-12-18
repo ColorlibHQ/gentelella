@@ -280,6 +280,9 @@
   font-size: 13px;
   align-items: start;
 }
+.inbox-item:has([data-bulk]) { grid-template-columns: 16px 26px minmax(0, 1fr) auto; }
+#inbox-bulk { flex-wrap: wrap; }
+#inbox-bulk[hidden], #inbox-bulk button[hidden] { display: none; }
 .inbox-item:hover { background: var(--bg-surface-secondary); }
 .inbox-item.unread { background: var(--bg-surface); }
 .inbox-item.unread .sender,
@@ -426,10 +429,22 @@
   .inbox-layout { grid-template-columns: 180px 280px 1fr; }
 }
 @media (max-width: 900px) {
-  .inbox-layout { grid-template-columns: 1fr; }
-  .inbox-sidebar { display: none; }
+  .inbox-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .inbox-sidebar {
+    display: flex;
+    align-items: center;
+    overflow-x: auto;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--border-color-light);
+    padding: 6px;
+  }
+  .inbox-folder { flex: none; min-height: 36px; }
+  .inbox-sidebar-label { padding: 0 8px; }
   .inbox-list-pane,
-  .inbox-reader { grid-row: 1; grid-column: 1; }
+  .inbox-reader { grid-row: 2; grid-column: 1; min-width: 0; }
   .inbox-reader { display: none; }
   #inbox-root.reader-open .inbox-list-pane { display: none; }
   #inbox-root.reader-open .inbox-reader { display: flex; }
@@ -1133,6 +1148,16 @@ button.project-card:hover { border-color: var(--primary); }
   font-size: 13px;
 }
 .upload-row:last-child { border-bottom: none; }
+.upload-progress { width: 120px; }
+@media (max-width: 520px) {
+  .upload-row {
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: var(--space-2);
+    overflow-wrap: anywhere;
+  }
+  .upload-progress { grid-column: 2; width: 100%; }
+  .upload-row > :last-child { grid-column: 2; }
+}
 .upload-row .icon {
   width: 32px;
   height: 32px;
@@ -1402,7 +1427,7 @@ button.project-card:hover { border-color: var(--primary); }
   margin: 0 auto 28px;
   line-height: 1.5;
 }
-.hero .cta { display: inline-flex; gap: 10px; }
+.hero .cta { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 
 .features {
   max-width: 1100px;
@@ -1464,6 +1489,8 @@ button.project-card:hover { border-color: var(--primary); }
   .hero h1 { font-size: 36px; letter-spacing: -1px; }
   .features { grid-template-columns: 1fr; }
   .landing-nav nav { display: none; }
+  .landing-nav { flex-wrap: wrap; padding-inline: var(--space-3); gap: var(--space-2); }
+  .landing-nav .cta { flex-wrap: wrap; }
 }
 
 // ────────────────────────

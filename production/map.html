@@ -8,7 +8,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin>
 <script type="module" src="/src/main-v4.js"></script>
 </head>
 <body data-shell="admin" data-page="map" data-breadcrumb="Home > Map">
@@ -50,6 +49,8 @@
 </main>
 
 <script type="module">
+import 'leaflet/dist/leaflet.css';
+
 import('leaflet').then(({ default: L }) => {
   const map = L.map('map').setView([30, 10], 2);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -64,11 +65,29 @@ import('leaflet').then(({ default: L }) => {
     [-23.5505, -46.6333, 'São Paulo',      52],
     [56.9496, 24.1052,   'Riga',           31]
   ];
-  cities.forEach(([lat, lng, name, count]) => {
-    L.circleMarker([lat, lng], {
+  cities.forEach(([lat, lng, name, count], index) => {
+    const marker = L.circleMarker([lat, lng], {
       radius: Math.max(6, Math.sqrt(count) * 1.5),
       color: '#1ABB9C', fillColor: '#1ABB9C', fillOpacity: 0.4, weight: 2
     }).addTo(map).bindPopup(`<strong>${name}</strong><br>${count} customers`);
+    const row = document.querySelectorAll('.visitor-row')[index];
+    row.addEventListener('filtercity', event => {
+      if (event.detail) marker.addTo(map);
+      else marker.remove();
+    });
+    row.tabIndex = 0;
+    row.setAttribute('role', 'button');
+    const locate = () => {
+      map.setView([lat, lng], 6);
+      marker.openPopup();
+    };
+    row.addEventListener('click', locate);
+    row.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        locate();
+      }
+    });
   });
 });
 </script>

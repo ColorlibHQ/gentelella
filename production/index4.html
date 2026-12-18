@@ -26,8 +26,8 @@
           <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);margin-right:4px;animation:pulse-dot 2s infinite"></span>
           All systems operational
         </span>
-        <button class="btn btn-outline">Status page</button>
-        <button class="btn btn-primary">Run incident drill</button>
+        <button data-command="status" class="btn btn-outline">Status page</button>
+        <button data-command="drill" class="btn btn-primary">Run incident drill</button>
       </div>
     </div>
   </div>
@@ -37,7 +37,7 @@
     <div class="banner banner-info">
       <svg class="banner-icon" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 5v.01M8 7v4"/></svg>
       <div class="banner-body"><strong>Scheduled maintenance</strong> — API gateway upgrade <strong>Friday Apr 30 at 02:00 UTC</strong>. Expected 15 min of partial degradation.</div>
-      <div class="banner-actions"><button class="btn btn-outline btn-sm">View runbook</button></div>
+      <div class="banner-actions"><button class="btn btn-outline btn-sm" data-command="runbook">View runbook</button></div>
     </div>
   </div>
 

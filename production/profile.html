@@ -22,8 +22,8 @@
         <h1 class="page-title">Your profile</h1>
       </div>
       <div class="page-actions">
-        <button class="btn btn-outline">Cancel</button>
-        <button class="btn btn-primary">Save changes</button>
+        <button data-command="cancel" class="btn btn-outline">Cancel</button>
+        <button data-command="save" class="btn btn-primary">Save changes</button>
       </div>
     </div>
   </div>
@@ -257,7 +257,7 @@
         </div>
       </div>
       <div class="card-body" style="display:flex;flex-direction:column;gap:10px">
-        <div style="display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--border-color-light);border-radius:var(--radius)">
+        <div class="profile-provider">
           <div style="width:36px;height:36px;border-radius:8px;background:#0e1117;color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">GH</div>
           <div style="flex:1">
             <div style="font-size:13px;font-weight:600;color:var(--text)">GitHub</div>
@@ -266,7 +266,7 @@
           <span class="status status-green">Connected</span>
           <button class="btn btn-outline btn-sm">Disconnect</button>
         </div>
-        <div style="display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--border-color-light);border-radius:var(--radius)">
+        <div class="profile-provider">
           <div style="width:36px;height:36px;border-radius:8px;background:#4285f4;color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">G</div>
           <div style="flex:1">
             <div style="font-size:13px;font-weight:600;color:var(--text)">Google</div>
@@ -275,7 +275,7 @@
           <span class="status status-green">Connected</span>
           <button class="btn btn-outline btn-sm">Disconnect</button>
         </div>
-        <div style="display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--border-color-light);border-radius:var(--radius)">
+        <div class="profile-provider">
           <div style="width:36px;height:36px;border-radius:8px;background:#4a154b;color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">SL</div>
           <div style="flex:1">
             <div style="font-size:13px;font-weight:600;color:var(--text)">Slack</div>
@@ -283,7 +283,7 @@
           </div>
           <button class="btn btn-primary btn-sm">Connect</button>
         </div>
-        <div style="display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--border-color-light);border-radius:var(--radius)">
+        <div class="profile-provider">
           <div style="width:36px;height:36px;border-radius:8px;background:#000;color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">𝕏</div>
           <div style="flex:1">
             <div style="font-size:13px;font-weight:600;color:var(--text)">X (Twitter)</div>

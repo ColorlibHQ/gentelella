@@ -1,3 +1,4 @@
+import { markSeen, onActivity, readActivity } from './activity.js';
 // Inbox — fully interactive mail client for the template demo.
 // Self-contained: data, state, and UI all live here. The host page only
 // provides an empty <div id="inbox-root"> for us to mount into.
@@ -8,7 +9,7 @@
 // - Per-folder counts that update on read/star/move/delete
 // - Compose modal (To / Subject / Body) → sends to Sent or saves to Drafts
 // - Reply / Forward open compose prefilled
-// - Star toggle, archive (move to Inbox→Trash), restore from Trash, delete forever
+// - Star toggle, bulk archive and undo, restore from Trash, delete forever
 // - Search across the active folder (subject + body + sender)
 // - Keyboard: J/K to navigate, Enter to open, R to reply, # to delete
 
@@ -16,85 +17,23 @@ import { showToast } from './toast.js';
 import { showModal } from './modal.js';
 import { useApiMode, httpAdapter } from './data-adapter.js';
 
-// ────────────────────────
-//  SEED DATA
-// ────────────────────────
-
-let nextId = 1;
-const id = () => `msg-${nextId++}`;
-
-/** @type {Array<Message>} */
-const seed = [
-  // ── Inbox
-  m({ folder: 'inbox', unread: true,  starred: true,  label: 'work',     from: 'Sarah K.',     fromEmail: 'sarah@design.co',     subject: 'Re: Q1 design review',          preview: "I've added comments to the figma file. The hero section…", body: "Hey,\n\nI've added comments to the figma file. The hero section needs a tighter type scale, and the donut on the dashboard could use a 2px border to lift it off the surface.\n\nLet me know what you think — I'm around all afternoon.\n\nSarah", time: '9:42 AM' }),
-  m({ folder: 'inbox', unread: true,  starred: false, label: 'work',     from: 'GitHub',       fromEmail: 'noreply@github.com', subject: 'PR #248 ready for review',      preview: 'feat(dashboard): wire chart tabs to data source', body: 'Pull request #248 by @aigars is ready for your review.\n\nfeat(dashboard): wire chart tabs to data source\n\n3 files changed, 47 additions, 12 deletions.\n\nView on GitHub →', time: '8:14 AM' }),
-  m({ folder: 'inbox', unread: true,  starred: false, label: 'work',     from: 'Stripe',       fromEmail: 'invoicing@stripe.com', subject: 'Your invoice is ready',         preview: 'Invoice #INV-04812 for $499.00 has been generated.', body: 'Invoice #INV-04812\nAmount: $499.00 USD\nDue: Apr 30, 2026\n\nView and pay invoice →\n\nThanks for using Stripe.', time: '7:30 AM' }),
-  m({ folder: 'inbox', unread: false, starred: false, label: 'personal', from: 'Michael R.',   fromEmail: 'mike@somewhere.io', subject: 'Lunch tomorrow?',               preview: 'Hey, are you free for lunch tomorrow at the new place?', body: 'Hey,\n\nAre you free for lunch tomorrow at the new place on 4th?\n\n12:30 work?\n\n— Mike', time: 'Yesterday' }),
-  m({ folder: 'inbox', unread: false, starred: true,  label: 'work',     from: 'Emily W.',     fromEmail: 'emily@design.co', subject: 'Sprint retro notes',            preview: "Posted the action items from yesterday's retro.", body: "Posted the retro notes — three action items:\n\n1. Move standup to 9:30 (was 9:00)\n2. Add a 'blocked' column to the board\n3. Pair up on the perf work\n\nLink in the channel.", time: 'Yesterday' }),
-  m({ folder: 'inbox', unread: false, starred: false, label: 'work',     from: 'Linear',       fromEmail: 'notifications@linear.app', subject: 'You were assigned 3 issues',    preview: 'GEN-128, GEN-129, GEN-131 are now assigned to you.', body: 'Three issues assigned to you:\n\nGEN-128 · Wire empty state on file manager search\nGEN-129 · Fix focus trap on nested modals\nGEN-131 · Migrate icons.html to inline SVG\n\nView in Linear →', time: 'Tue' }),
-  m({ folder: 'inbox', unread: false, starred: false, label: null,       from: 'Vercel',       fromEmail: 'updates@vercel.com', subject: 'Deployment succeeded',          preview: 'gentelella-v4.vercel.app deployed in 28s', body: 'Production deployment for gentelella-v4 succeeded.\n\nDuration: 28s\nCommit: e08f69c — Release 2.2.0 — fresh for 2026\n\nView deployment →', time: 'Tue' }),
-  m({ folder: 'inbox', unread: false, starred: false, label: 'work',     from: 'Aigars S.',    fromEmail: 'aigars@colorlib.com', subject: 'Draft for landing copy',        preview: 'Take a look when you get a chance — happy to iterate.', body: 'First pass at the landing copy:\n\n> The free Bootstrap admin template, redesigned for 2026.\n> Fresh design system. Real ECharts. Real DataTables. Vite 8, vanilla JS, zero jQuery.\n\nHappy to iterate. — A.', time: 'Mon' }),
-  m({ folder: 'inbox', unread: false, starred: false, label: null,       from: 'Notion',       fromEmail: 'team@notion.com', subject: 'Mentioned in Q2 OKRs',          preview: '@you was mentioned in the new Q2 OKRs document.', body: 'You were mentioned in:\n\nQ2 OKRs — 2026\n  > … @aigars to drive the v4 release and migration playbook.\n\nView document →', time: 'Apr 23' }),
-  m({ folder: 'inbox', unread: false, starred: false, label: 'work',     from: 'Diego R.',     fromEmail: 'diego@research.co', subject: 'Customer feedback summary',     preview: 'Compiled the top 10 feature requests from interviews.', body: 'Compiled the top 10 feature requests from the last 12 customer interviews:\n\n1. Dark mode (8 mentions) ✓ shipped\n2. Mobile drawer (6) ✓ shipped\n3. Command palette (5) ✓ shipped\n4. Multi-tenant theming\n5. Print-friendly invoice\n…\n\nFull doc linked.', time: 'Apr 22' }),
-  m({ folder: 'inbox', unread: false, starred: false, label: 'promotions', from: 'Figma',     fromEmail: 'team@figma.com', subject: '🎁 Your design tools, refreshed',  preview: 'New plugins, faster autosave, and AI features.', body: "Hi Aigars,\n\nWe shipped a bunch of stuff this month — autosave got 4× faster, plugins now run in a sandboxed worker, and our AI assist is in open beta.\n\nWhat's new →", time: 'Apr 20' }),
-  m({ folder: 'inbox', unread: false, starred: false, label: 'urgent',   from: 'Security',     fromEmail: 'security@colorlib.com', subject: 'Action required: 2FA reset',     preview: 'Please confirm your 2FA codes have been backed up.', body: "We rotated the 2FA seed for your account on Apr 19.\n\nIf you haven't done so already, please confirm your backup codes are saved somewhere safe. Without them you may be locked out if you lose your device.\n\nReview backup codes →", time: 'Apr 19' }),
-
-  // ── Sent
-  m({ folder: 'sent', unread: false, starred: false, label: 'work',     from: 'Me',  to: 'sarah@design.co',  subject: 'Q1 design review',           preview: 'Sharing the figma link — comments welcome.', body: 'Hey Sarah,\n\nSharing the figma link for Q1. Annotated the open questions.\n\nLet me know if anything looks off.\n\n— A.', time: 'Yesterday' }),
-  m({ folder: 'sent', unread: false, starred: false, label: 'work',     from: 'Me',  to: 'team@colorlib.com', subject: 'v4 release plan',             preview: 'Cutting the beta tag tomorrow if no blockers come in.', body: 'Quick update — cutting v4.0.0-beta.1 tomorrow morning unless something blocks. PR list and release notes in the doc.\n\n— A.', time: 'Mon' }),
-  m({ folder: 'sent', unread: false, starred: false, label: 'personal', from: 'Me',  to: 'mike@somewhere.io', subject: 'Re: Lunch tomorrow?',         preview: '12:30 works for me. See you there.', body: '12:30 works. See you there.', time: 'Yesterday' }),
-
-  // ── Drafts
-  m({ folder: 'drafts', unread: false, starred: false, label: null,     from: 'Me', to: 'aigars@colorlib.com', subject: 'Re: Draft for landing copy',  preview: 'Two suggestions on the subhead — instead of …', body: "Two suggestions on the subhead:\n\n1. Lead with the year-anchor (\"redesigned for 2026\") earlier — it's the strongest signal.\n2. \"Real charts. Real tables.\" reads stronger as one beat.", time: 'Today' }),
-  m({ folder: 'drafts', unread: false, starred: false, label: null,     from: 'Me', to: '',                    subject: '',                          preview: '', body: '', time: 'Today' }),
-  m({ folder: 'drafts', unread: false, starred: false, label: null,     from: 'Me', to: 'diego@research.co',   subject: 'Re: Customer feedback summary', preview: '', body: '', time: 'Apr 22' }),
-
-  // ── Trash
-  m({ folder: 'trash', trashed: true, unread: false, starred: false, label: 'promotions', from: 'AppSumo',   fromEmail: 'deals@appsumo.com', subject: '90% off lifetime deals — today only', preview: 'Don\'t miss out…', body: 'Today only — 90% off our top admin templates and dashboards.\n\nUnsubscribe', time: 'Apr 18' })
-];
-
-/**
- * @typedef {Object} Message
- * @property {string} id
- * @property {'inbox' | 'sent' | 'drafts' | 'trash'} folder
- * @property {boolean} trashed
- * @property {boolean} unread
- * @property {boolean} starred
- * @property {string|null} label
- * @property {string} from
- * @property {string} [fromEmail]
- * @property {string} [to]
- * @property {string} subject
- * @property {string} preview
- * @property {string} body
- * @property {string} time
- */
-
-function m(p) {
-  return {
-    id: id(),
-    folder: p.folder,
-    trashed: !!p.trashed,
-    unread: !!p.unread,
-    starred: !!p.starred,
-    label: p.label || null,
-    from: p.from,
-    fromEmail: p.fromEmail || '',
-    to: p.to || '',
-    subject: p.subject || '(no subject)',
-    preview: p.preview || '',
-    body: p.body || '',
-    time: p.time
-  };
-}
+import { message, readMessages, saveMessages, seed } from './mail-data.js';
 
 // ────────────────────────
 //  STATE
 // ────────────────────────
 
+Object.assign(window.legacyLabels ||= {}, {
+  'unread only': ['Solo sin leer', 'غير المقروءة فقط'],
+  'archive selected': ['Archivar selección', 'أرشفة المحدد'],
+  'select conversation': ['Seleccionar conversación', 'تحديد المحادثة'],
+  'archive': ['Archivo', 'الأرشيف'],
+  'undo': ['Deshacer', 'تراجع']
+});
+
 const state = {
   /** @type {Array<Message>} */
-  messages: seed.slice(),
+  messages: useApiMode() ? seed.slice() : readMessages(),
   /** @type {'inbox' | 'sent' | 'drafts' | 'starred' | 'trash' | string} */
   view: 'inbox',
   /** Active label filter (when view === 'label:<key>') */
@@ -111,6 +50,7 @@ const FOLDERS = [
   { key: 'sent',    label: 'Sent',    icon: '<path d="M2 14L14 2M14 2H6M14 2v8"/>' },
   { key: 'drafts',  label: 'Drafts',  icon: '<path d="M3 3h10v10H3zM6 7l2 2 2-2"/>' },
   { key: 'starred', label: 'Starred', icon: '<path d="M8 1l2 5 5 .5-4 3.5 1 5-4-2.5-4 2.5 1-5-4-3.5 5-.5z"/>' },
+  { key: 'archive', label: 'Archive', icon: '<rect x="2" y="4" width="12" height="9" rx="1.5"/>' },
   { key: 'trash',   label: 'Trash',   icon: '<path d="M3 5h10l-1 9H4z"/><path d="M5 5V3h6v2"/>' }
 ];
 
@@ -126,6 +66,7 @@ function viewFilter(msg) {
   if (state.view === 'sent')    {return msg.folder === 'sent' && !msg.trashed;}
   if (state.view === 'drafts')  {return msg.folder === 'drafts' && !msg.trashed;}
   if (state.view === 'starred') {return msg.starred && !msg.trashed;}
+  if (state.view === 'archive') {return msg.folder === 'archive' && !msg.trashed;}
   if (state.view === 'trash')   {return msg.trashed;}
   if (state.view.startsWith('label:')) {
     const lbl = state.view.slice(6);
@@ -144,7 +85,8 @@ function searchFilter(msg) {
 }
 
 function visibleMessages() {
-  return state.messages.filter(viewFilter).filter(searchFilter);
+  const unread = state.view === 'inbox' && document.getElementById('inbox-unread')?.checked;
+  return state.messages.filter(viewFilter).filter(searchFilter).filter(item => !unread || item.unread);
 }
 
 function unreadCountInFolder(folder) {
@@ -161,6 +103,7 @@ function totalCountInFolder(folder) {
     if (folder === 'sent')    {return m.folder === 'sent' && !m.trashed;}
     if (folder === 'drafts')  {return m.folder === 'drafts' && !m.trashed;}
     if (folder === 'starred') {return m.starred && !m.trashed;}
+    if (folder === 'archive') {return m.folder === 'archive' && !m.trashed;}
     if (folder === 'trash')   {return m.trashed;}
     if (folder.startsWith('label:')) {return m.label === folder.slice(6) && !m.trashed;}
     return false;
@@ -184,7 +127,12 @@ function renderShell(root) {
           <input type="text" class="inbox-search" placeholder="Search this folder…" aria-label="Search messages">
           <button type="button" class="btn btn-outline btn-sm" id="inbox-mark-read">Mark all read</button>
         </div>
-        <div class="inbox-list" id="inbox-list" role="listbox" aria-label="Messages"></div>
+        <div class="inbox-list-toolbar" id="inbox-bulk">
+          <label><input type="checkbox" id="inbox-unread"> Unread only</label>
+          <button type="button" class="btn btn-outline btn-sm" disabled>Archive selected</button>
+          <button type="button" class="btn btn-ghost btn-sm" hidden>Undo</button>
+        </div>
+        <div class="inbox-list" id="inbox-list"  role="listbox" aria-label="Messages"></div>
       </div>
       <div class="inbox-reader" id="inbox-reader"></div>
     </div>
@@ -226,6 +174,9 @@ function renderList() {
   const el = document.getElementById('inbox-list');
   if (!el) {return;}
   const items = visibleMessages();
+  const toolbar = document.getElementById('inbox-bulk');
+  toolbar.hidden = state.view !== 'inbox';
+  toolbar.querySelector('button').disabled = true;
   if (!items.length) {
     el.innerHTML = `
       <div class="empty-state">
@@ -240,6 +191,7 @@ function renderList() {
   }
   el.innerHTML = items.map((msg) => `
     <div class="inbox-item${msg.unread ? ' unread' : ''}${msg.id === state.selectedId ? ' selected' : ''}" data-id="${msg.id}" role="option" aria-selected="${msg.id === state.selectedId}" tabindex="0">
+      ${state.view === 'inbox' ? '<input type="checkbox" data-bulk aria-label="Select conversation">' : ''}
       <button type="button" class="inbox-star-btn" data-star="${msg.id}" aria-label="${msg.starred ? 'Unstar' : 'Star'}" aria-pressed="${msg.starred}">
         <svg class="star ${msg.starred ? 'on' : ''}" viewBox="0 0 16 16" fill="${msg.starred ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.5"><path d="M8 1l2 5 5 .5-4 3.5 1 5-4-2.5-4 2.5 1-5-4-3.5 5-.5z"/></svg>
       </button>
@@ -278,6 +230,7 @@ function renderReader() {
       <button type="button" class="btn btn-outline btn-sm" data-action="back" aria-label="Back to list">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 3L4 8l6 5"/></svg>
       </button>
+      ${msg.folder === 'archive' && !isTrash ? '<button type="button" class="btn btn-ghost btn-sm" data-action="restore">Restore</button>' : ''}
       ${isDraft ? `
         <button type="button" class="btn btn-primary btn-sm" data-action="edit-draft">Edit draft</button>
       ` : `
@@ -312,6 +265,14 @@ function renderReader() {
       <div class="inbox-reader-body">${escapeHtml(msg.body || '(empty draft)').replace(/\n/g, '<br>')}</div>
     </div>
   `;
+  if (!isDraft && !isTrash && !useApiMode()) {
+    const actions = document.createElement('div');
+    actions.dataset.flowMessage = JSON.stringify({
+      kind: 'mail', threadId: msg.id, messageId: msg.id, title: msg.subject,
+      highlight: new URLSearchParams(location.search).get('message') === msg.id
+    });
+    el.querySelector('.inbox-reader-content').append(actions);
+  }
 }
 
 function avatarColor(name) {
@@ -345,6 +306,18 @@ function updateBackLayout() {
 //  ACTIONS
 // ────────────────────────
 
+// Never save connected API records or expose them through local demo search.
+function persist() {
+  if (useApiMode()) {return true;}
+  try {
+    saveMessages(state.messages);
+    return true;
+  } catch {
+    showToast('Saved in this tab only. Browser storage is unavailable.', { variant: 'warning' });
+    return false;
+  }
+}
+
 function setView(view) {
   state.view = view;
   state.selectedId = null;
@@ -359,6 +332,7 @@ function selectMessage(id) {
   if (!msg) {return;}
   if (msg.unread) {
     msg.unread = false;
+    if (id.startsWith('msg-')) {markSeen([id]);}
   }
   state.selectedId = id;
   renderSidebar();
@@ -372,6 +346,7 @@ function toggleStar(id) {
   const msg = state.messages.find((x) => x.id === id);
   if (!msg) {return;}
   msg.starred = !msg.starred;
+  persist();
   renderSidebar();
   renderList();
   if (state.selectedId === id) {renderReader();}
@@ -383,15 +358,16 @@ function trashMessage(id) {
   msg.trashed = true;
   if (state.selectedId === id) {state.selectedId = null;}
   renderAll();
-  showToast('Moved to Trash', { variant: 'success' });
+  if (persist()) {showToast('Moved to Trash', { variant: 'success' });}
 }
 
 function restoreMessage(id) {
   const msg = state.messages.find((x) => x.id === id);
   if (!msg) {return;}
   msg.trashed = false;
+  if (msg.folder === 'archive') {msg.folder = 'inbox';}
   renderAll();
-  showToast('Restored', { variant: 'success' });
+  if (persist()) {showToast('Restored', { variant: 'success' });}
 }
 
 function deleteForever(id) {
@@ -400,14 +376,14 @@ function deleteForever(id) {
   state.messages.splice(idx, 1);
   if (state.selectedId === id) {state.selectedId = null;}
   renderAll();
-  showToast('Deleted forever', { variant: 'success' });
+  if (persist()) {showToast('Deleted forever', { variant: 'success' });}
 }
 
 function markAllRead() {
-  let n = 0;
-  state.messages.forEach((m) => {
-    if (viewFilter(m) && m.unread) { m.unread = false; n += 1; }
-  });
+  const changed = state.messages.filter(item => viewFilter(item) && item.unread);
+  const n = changed.length;
+  changed.forEach(item => {item.unread = false;});
+  markSeen(changed.map(item => item.id).filter(id => id.startsWith('msg-')));
   renderSidebar();
   renderList();
   syncTopbarUnread();
@@ -451,7 +427,26 @@ function openCompose(prefill = {}, editingDraft = null) {
     body: body.querySelector('#compose-body').value
   });
 
+  const draftUrl = id => {
+    const url = new URL(location.href);
+    url.hash = '';
+    if (id) {url.searchParams.set('draft', id);}
+    else {url.searchParams.delete('draft');}
+    history.replaceState(history.state, '', url);
+  };
+  if (!useApiMode()) {
+    body.addEventListener('input', () => {
+      const data = collect();
+      if (!editingDraft) {
+        editingDraft = message({folder:'drafts', from:'Me', time:'Just now'});
+        state.messages.unshift(editingDraft);
+      }
+      Object.assign(editingDraft, data, {preview:data.body.split('\n')[0].slice(0, 140)});
+      if (persist() && !new URLSearchParams(location.search).has('draft')) {draftUrl(editingDraft.id);}
+    });
+  }
   showModal({
+    onClose: () => {if (!useApiMode()) {draftUrl(null); renderAll();}},
     title: editingDraft ? 'Edit draft' : 'New message',
     body,
     size: 'lg',
@@ -467,7 +462,7 @@ function openCompose(prefill = {}, editingDraft = null) {
             if (state.selectedId === editingDraft.id) {state.selectedId = null;}
             renderAll();
           }
-          showToast('Discarded');
+          if (persist()) {showToast('Discarded');}
         }
       },
       {
@@ -488,7 +483,7 @@ function openCompose(prefill = {}, editingDraft = null) {
               time: 'Just now'
             });
           } else {
-            state.messages.unshift(m({
+            state.messages.unshift(message({
               folder: 'drafts',
               from: 'Me',
               to: data.to,
@@ -499,7 +494,7 @@ function openCompose(prefill = {}, editingDraft = null) {
             }));
           }
           renderAll();
-          showToast('Draft saved', { variant: 'success' });
+          if (persist()) {showToast('Draft saved', { variant: 'success' });}
         }
       },
       {
@@ -517,7 +512,7 @@ function openCompose(prefill = {}, editingDraft = null) {
             if (idx >= 0) {state.messages.splice(idx, 1);}
             if (state.selectedId === editingDraft.id) {state.selectedId = null;}
           }
-          state.messages.unshift(m({
+          state.messages.unshift(message({
             folder: 'sent',
             from: 'Me',
             to: data.to,
@@ -527,7 +522,7 @@ function openCompose(prefill = {}, editingDraft = null) {
             time: 'Just now'
           }));
           renderAll();
-          showToast('Message sent', { variant: 'success' });
+          if (persist()) {showToast('Message sent', { variant: 'success' });}
         }
       }
     ]
@@ -557,6 +552,24 @@ function forward(msg) {
 // ────────────────────────
 
 function bindEvents(root) {
+  const bulk = document.getElementById('inbox-bulk');
+  const [archive, undo] = bulk.querySelectorAll('button');
+  bulk.querySelector('input').onchange = () => renderList();
+  root.addEventListener('change', () => {archive.disabled = !root.querySelector('[data-bulk]:checked');});
+  archive.onclick = () => {
+    const ids = [...root.querySelectorAll('[data-bulk]:checked')].map(box => box.closest('[data-id]').dataset.id);
+    const move = (from, to) => {
+      state.messages.filter(item => ids.includes(item.id) && item.folder === from)
+        .forEach(item => {item.folder = to;});
+      persist();
+      state.selectedId = null;
+      renderAll();
+      syncTopbarUnread();
+    };
+    move('inbox','archive');
+    undo.hidden = false;
+    undo.onclick = () => {move('archive','inbox'); undo.hidden = true;};
+  };
   // Folder switching
   root.addEventListener('click', (e) => {
     const folder = e.target.closest('[data-view]');
@@ -568,6 +581,7 @@ function bindEvents(root) {
 
   // Message click
   root.addEventListener('click', (e) => {
+    if (e.target.matches('[data-bulk]')) {return;}
     const star = e.target.closest('[data-star]');
     if (star) {
       e.stopPropagation();
@@ -612,7 +626,7 @@ function bindEvents(root) {
     if (e.target.closest('#inbox-mark-read')) {markAllRead();}
   });
   document.querySelectorAll('.page-actions .btn').forEach((b) => {
-    const label = b.textContent.trim().toLowerCase();
+    const label = b.dataset.pageAction;
     if (label === 'mark all read') {
       b.addEventListener('click', (e) => { e.preventDefault(); markAllRead(); });
     } else if (label === 'compose') {
@@ -673,7 +687,34 @@ export async function initInbox() {
   renderAll();
   syncTopbarUnread();
 
-  if (useApiMode()) {await hydrateFromApi(root);}
+  if (useApiMode()) {
+    await hydrateFromApi(root);
+    return;
+  }
+  function restore() {
+    state.messages = readActivity(state.messages);
+    renderAll();
+    syncTopbarUnread();
+  }
+  onActivity(restore);
+  restore();
+  const id = new URLSearchParams(location.search).get('message');
+  const current = state.messages.find(item => item.id === id);
+  if (current) {
+    state.view = current.trashed ? 'trash' : current.folder;
+    selectMessage(id);
+  }
+  const draftId = new URLSearchParams(location.search).get('draft');
+  const draft = state.messages.find(item => item.id === draftId && item.folder === 'drafts' && !item.trashed);
+  if (draft) {openCompose(draft, draft);}
+  else if (location.hash === '#compose') {
+    let prefill = {};
+    try {
+      prefill = JSON.parse(sessionStorage.getItem('gentelella.compose') || '{}');
+      sessionStorage.removeItem('gentelella.compose');
+    } catch { /* Continue with a blank composer if storage is disabled. */ }
+    openCompose(prefill);
+  }
 }
 
 async function hydrateFromApi(root) {

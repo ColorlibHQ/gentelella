@@ -60,6 +60,20 @@ export const NAV = [
     ]
   },
   {
+    label: 'Tools',
+    items: [
+      { key: 'tool-customize', href: 'index.html?tool=customize', text: 'Customize dashboard', icon: 'layout' },
+      { key: 'tool-analyst', href: 'index.html?tool=analyst', text: 'Sales analyst', icon: 'charts' },
+      { key: 'tool-sales', href: 'index.html?tool=sales', text: 'Sales report', icon: 'cart' },
+      { key: 'tool-focus', href: 'index.html?tool=focus', text: 'Client milestones', icon: 'tables' },
+      { key: 'tool-report', href: 'index.html?tool=report', text: 'Reports', icon: 'tables' },
+      { key: 'tool-automations', href: 'index.html?tool=automations', text: 'Automations', icon: 'settings' },
+      { key: 'tool-usage', href: 'index.html?tool=usage', text: 'Usage', icon: 'dashboard' },
+      { key: 'tool-templates', href: 'index.html?tool=templates', text: 'Page templates', icon: 'pages' },
+      { key: 'tool-api-adapters', href: 'index.html?tool=api-adapters', text: 'API adapters', icon: 'code' }
+    ]
+  },
+  {
     label: 'Apps',
     items: [
       { key: 'chat',          href: 'chat.html',          text: 'Chat',          icon: 'chat', badge: { text: '3', cls: 'badge-teal' } },
@@ -277,6 +291,9 @@ export function renderTopbar(breadcrumb) {
         <kbd>⌘K</kbd>
       </div>
       <div class="topbar-right">
+        <button class="tb-btn tb-search" type="button" aria-label="Search">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>
+        </button>
         <a class="tb-btn tb-docs" href="https://gentelella.colorlib.com/docs/" target="_blank" rel="noopener" title="Documentation">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 4h11a4 4 0 014 4v13H8a4 4 0 01-4-4V4z"/><path d="M4 17a4 4 0 014-4h11"/></svg>
           <span>Docs</span>
@@ -287,10 +304,11 @@ export function renderTopbar(breadcrumb) {
         </button>
         <button class="tb-btn tb-notifications" type="button" title="Notifications" aria-label="Notifications" aria-haspopup="dialog" aria-expanded="false">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3a6 6 0 00-6 6c0 6-3 7-3 7h18s-3-1-3-7a6 6 0 00-6-6z"/><path d="M10.5 21a1.5 1.5 0 003 0"/></svg>
-          <span class="dot"></span>
+          <span class="dot" hidden></span>
         </button>
         <button class="tb-btn tb-messages" type="button" title="Messages" aria-label="Messages" aria-haspopup="dialog" aria-expanded="false">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 7l10 6 10-6"/></svg>
+          <span class="dot" hidden></span>
         </button>
         <button class="tb-avatar" type="button" aria-label="Account menu" aria-haspopup="menu" aria-expanded="false">A</button>
       </div>

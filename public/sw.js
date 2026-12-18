@@ -5,14 +5,18 @@
 
 // Bump the suffix on every release to bust users' caches when CSS/JS hashes
 // change but the same URL is requested. Activate handler clears old caches.
-const CACHE = 'gentelella-v4-r2';
+const CACHE = 'gentelella-v4-3-0';
 
 // Subpath-aware: scope is the directory the SW is registered against. Under
 // `/` it's `https://example.com/`; under `/theme/gentelella-v4-rc1/` it's that
 // path. Resolving relative URLs against the scope makes the SW work in both.
 const SCOPE = self.registration?.scope || self.location.origin + '/';
 const OFFLINE_URL = new URL('production/offline.html', SCOPE).href;
-const PRECACHE = [OFFLINE_URL];
+const NATIVE_ROOT = new URL('native-ui/', SCOPE).href;
+const PRECACHE = [
+  OFFLINE_URL,
+  ...['prefs.js', 'labels.js', 'page.js', 'base.css', 'template.css'].map(name => NATIVE_ROOT + name)
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -25,7 +29,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('gentelella-v4-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -39,7 +43,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   // HTML — network first, fallback to cache, then offline page.
-  if (req.mode === 'navigate' || req.headers.get('accept')?.includes('text/html')) {
+  if (req.url.startsWith(NATIVE_ROOT) || req.mode === 'navigate' || req.headers.get('accept')?.includes('text/html')) {
     event.respondWith(
       fetch(req)
         .then((res) => {
@@ -47,7 +51,7 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
           return res;
         })
-        .catch(async () => (await caches.match(req)) || (await caches.match(OFFLINE_URL)) || Response.error())
+        .catch(async () => (await caches.match(req)) || (req.mode === 'navigate' && await caches.match(OFFLINE_URL)) || Response.error())
     );
     return;
   }

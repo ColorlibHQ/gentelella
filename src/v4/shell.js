@@ -6,9 +6,11 @@
 // always wires up runtime behavior (mobile drawer, theme toggle).
 
 import { renderShell } from './shell-render.js';
-import { openPanel, openMenu } from './menus.js';
+import { openPanel, openMenu, closeMenu } from './menus.js';
 import { shellLink, shellList, signOut } from './shell-config.js';
 import { showToast } from './toast.js';
+import { bindPreferences } from './preferences.js';
+import { demoMessages, demoNotifications, markSeen, onActivity } from './activity.js';
 import { showModal } from './modal.js';
 
 function injectShellIfMissing() {
@@ -205,58 +207,33 @@ function bindSidebarToggle() {
   bindRailFlyouts();
 }
 
-function bindThemeToggle() {
-  const btn = document.querySelector('.theme-toggle');
-  if (!btn) {return;}
+// A connected host manages its own data. Demo read markers are shared with
+// the Inbox and Notifications pages and carry across navigation and reload.
+const notifications = () => shellList('notifications') ?? demoNotifications();
+const messages = () => shellList('messages') ?? demoMessages();
 
-  const apply = (theme) => {
-    document.documentElement.setAttribute('data-theme', theme);
-    btn.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
-  };
-
-  // Sync aria-pressed with the theme set by the pre-paint script.
-  const current = document.documentElement.getAttribute('data-theme') || 'light';
-  btn.setAttribute('aria-pressed', current === 'dark' ? 'true' : 'false');
-
-  btn.addEventListener('click', () => {
-    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    try { localStorage.setItem('theme', next); } catch (_e) { /* private mode */ }
-    apply(next);
-  });
-
-  // Follow OS theme changes when the user hasn't explicitly chosen.
-  const mq = window.matchMedia('(prefers-color-scheme: dark)');
-  mq.addEventListener('change', (e) => {
-    let stored;
-    try { stored = localStorage.getItem('theme'); } catch (_e) { /* ignore */ }
-    if (stored) {return;}
-    apply(e.matches ? 'dark' : 'light');
-  });
+function readItems(name, items) {
+  if (shellList(name)) {
+    items.forEach(item => {item.unread = false;});
+    updateBadges();
+  } else {
+    markSeen(items.map(item => item.id));
+  }
 }
 
-// ────────────────────────
-//  TOPBAR DROPDOWNS
-// ────────────────────────
-
-// Demo data. A server-rendered host supplies its own through the shell config
-// island; without one these are what the static template shows.
-const DEMO_NOTIFICATIONS = [
-  { kind: 'info',   from: 'Stripe',  text: 'Payment of $499.00 received', time: '2m', unread: true },
-  { kind: 'task',   from: 'GitHub',  text: 'PR #248 ready for review',     time: '14m', unread: true },
-  { kind: 'alert',  from: 'Linear',  text: 'GEN-128 marked as urgent',     time: '1h', unread: true },
-  { kind: 'info',   from: 'Vercel',  text: 'Deployment succeeded in 28s',  time: '3h', unread: false },
-  { kind: 'info',   from: 'Notion',  text: 'You were mentioned in Q2 OKRs', time: 'Yesterday', unread: false }
-];
-
-const DEMO_MESSAGES = [
-  { from: 'Sarah K.',     text: 'Can you take a look at the design?', initials: 'SK', color: 'var(--primary)',  time: '4m', unread: true },
-  { from: 'Michael R.',   text: 'Lunch tomorrow at noon?',            initials: 'MR', color: 'var(--blue)',     time: '32m', unread: true },
-  { from: 'Emily W.',     text: 'Sprint retro notes posted',          initials: 'EW', color: 'var(--purple)',   time: '2h', unread: false },
-  { from: 'Diego R.',     text: 'Customer feedback summary ready',    initials: 'DR', color: 'var(--yellow)',   time: 'Mon', unread: false }
-];
-
-const notifications = () => shellList('notifications') ?? DEMO_NOTIFICATIONS;
-const messages = () => shellList('messages') ?? DEMO_MESSAGES;
+function updateBadges() {
+  for (const [label, items] of [['Notifications', notifications()], ['Messages', messages()]]) {
+    const trigger = document.querySelector('.tb-' + label.toLowerCase());
+    if (!trigger) {continue;}
+    const count = items.filter(item => item.unread).length;
+    trigger.setAttribute('aria-label', label + ', ' + count + ' unread');
+    const badge = trigger.querySelector('.dot');
+    if (badge) {
+      badge.hidden = !count;
+      badge.textContent = count;
+    }
+  }
+}
 
 function openShortcutsModal() {
   const row = (k, label) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-color-light);font-size:13px"><span style="color:var(--text)">${label}</span><span>${k.split('+').map((key) => `<kbd style="font-family:var(--font);font-size:11px;background:var(--bg-surface-secondary);border:1px solid var(--border-color);border-radius:3px;padding:2px 6px;margin-left:3px">${key}</kbd>`).join('')}</span></div>`;
@@ -323,6 +300,7 @@ function userMenu() {
     { label: 'Profile',            action: go(shellLink('profile', 'profile.html')) },
     { label: 'Account settings',   action: go(shellLink('settings', 'settings.html')) },
     { label: 'Theme generator',    action: go(shellLink('theme', 'theme.html')) },
+    { label: 'Customize dashboard', action: go(shellLink('customize', 'index.html?tool=customize')) },
     { label: 'Keyboard shortcuts', action: openShortcutsModal },
     '-',
     { label: 'Help & support',     action: go(shellLink('help', 'faq.html')) },
@@ -339,7 +317,7 @@ function buildNotificationsPanel() {
     <div class="panel-header">
       <span class="panel-title">Notifications</span>
       ${unreadCount ? `<span class="panel-badge">${unreadCount} new</span>` : ''}
-      <button type="button" class="panel-action" data-action="mark-all">Mark all read</button>
+      <button type="button" class="panel-action" data-action="mark-all" ${unreadCount ? '' : 'disabled'}>Mark all read</button>
     </div>
     <div class="panel-list">
       ${notifications().map((n, i) => `
@@ -441,6 +419,8 @@ function openMessageDetail(m) {
 }
 
 function bindTopbarPanels() {
+  onActivity(updateBadges);
+  updateBadges();
   const bell = document.querySelector('.tb-notifications');
   if (bell) {
     bell.addEventListener('click', (e) => {
@@ -450,10 +430,10 @@ function bindTopbarPanels() {
         const markAll = ev.target.closest('[data-action="mark-all"]');
         if (markAll) {
           ev.stopPropagation();
-          notifications().forEach((n) => { n.unread = false; });
+          readItems('notifications',notifications());
           panel.querySelectorAll('.panel-row.unread').forEach((r) => r.classList.remove('unread'));
           panel.querySelector('.panel-badge')?.remove();
-          bell.querySelector('.dot')?.style.setProperty('display', 'none');
+          markAll.disabled = true;
           showToast('All notifications marked read', { variant: 'success' });
           return;
         }
@@ -461,10 +441,10 @@ function bindTopbarPanels() {
         if (row) {
           ev.stopPropagation();
           const i = parseInt(row.dataset.i, 10);
-          notifications()[i].unread = false;
+          readItems('notifications',[notifications()[i]]);
           row.classList.remove('unread');
           // Close the panel before opening the modal so they don't fight.
-          row.closest('.menu-popover')?.remove();
+          closeMenu();
           openNotificationDetail(notifications()[i]);
         }
       });
@@ -482,10 +462,14 @@ function bindTopbarPanels() {
         if (row) {
           ev.stopPropagation();
           const i = parseInt(row.dataset.i, 10);
-          messages()[i].unread = false;
+          readItems('messages',[messages()[i]]);
           row.classList.remove('unread');
-          row.closest('.menu-popover')?.remove();
-          openMessageDetail(messages()[i]);
+          closeMenu();
+          if (shellList('messages')) {
+            openMessageDetail(messages()[i]);
+          } else {
+            window.location.href = 'inbox.html?message=' + encodeURIComponent(messages()[i].id);
+          }
         }
       });
       openPanel(msg, panel, { className: 'panel-messages', width: 360 });
@@ -523,11 +507,29 @@ function bindTopbarPanels() {
  */
 export function mountShell() {
   const body = document.body;
-  if (body.dataset.shell !== 'admin') {return;}
+  if (body.dataset.shell !== 'admin' || body.dataset.shellReady) {return;}
+  body.dataset.shellReady = 'true';
 
   injectShellIfMissing();
   bindNavSubmenus();
+  const tool = new URLSearchParams(location.search).get('tool');
+  if (tool && body.dataset.page === 'dashboard') {
+    const current = [...document.querySelectorAll('.sidebar-nav a')].find(link =>
+      new URL(link.href).searchParams.get('tool') === tool
+    );
+    if (current) {
+      document.querySelectorAll('.sidebar [aria-current="page"]').forEach(link => {
+        link.removeAttribute('aria-current');
+        link.classList.remove('active');
+      });
+      document.querySelector('.sidebar .nav-tree.has-active')?.classList.remove('has-active');
+      current.classList.add('active');
+      current.setAttribute('aria-current', 'page');
+      const crumb = document.querySelector('.topbar .breadcrumb .current');
+      if (crumb) {crumb.textContent = current.querySelector('.nav-text').textContent;}
+    }
+  }
   bindSidebarToggle();
-  bindThemeToggle();
+  bindPreferences();
   bindTopbarPanels();
 }

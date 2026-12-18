@@ -1,0 +1,90 @@
+/* Inline tools inherit the host page's font, color scheme and direction. */
+.native-example {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  flex: 1 0 100%;
+  min-width: 0;
+  clear: both;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .75rem;
+  margin-block: 1rem;
+  padding: clamp(.65rem, 3vw, 1.15rem);
+  border: 1px solid var(--legacy-line);
+  border-inline-start: 3px solid var(--legacy-accent);
+  border-radius: .55rem;
+  background: var(--legacy-surface);
+  color: var(--legacy-text);
+  font-weight: 400;
+  font-size: .925rem;
+  line-height: 1.5;
+  text-align: start;
+  text-transform: none;
+  overflow-wrap: anywhere;
+  scroll-margin-block: 6rem;
+}
+.native-example:focus-visible, .native-action:focus-visible {
+  outline: 2px solid var(--legacy-accent);
+  outline-offset: 2px;
+}
+.native-example-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.native-example-row > strong { margin-inline-end: auto; }
+.native-example .native-field, .native-example .native-code {
+  display: grid;
+  min-width: 0;
+  width: 100%;
+  gap: .3rem;
+  margin: 0;
+  color: var(--legacy-text);
+}
+.native-example .native-field input:not([type="checkbox"]), .native-example .native-code {
+  height: auto;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--legacy-line);
+  border-radius: .35rem;
+  padding: .5rem;
+  box-sizing: border-box;
+  font-size: 1rem;
+  background: var(--legacy-raised);
+  color: var(--legacy-text);
+}
+.native-example .native-code { resize: vertical; font: .85rem/1.6 monospace; }
+.native-example .native-field:has([type="checkbox"]) { display: flex; align-items: center; gap: .5rem; }
+.native-example .native-field input[type="checkbox"] { position: static; opacity: 1; width: 1rem; height: 1rem; }
+.native-example .native-action, button.native-action {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  padding: .48rem .75rem;
+  min-height: 2.5rem;
+  align-items: center;
+  border-radius: .4rem;
+  border: 1px solid var(--legacy-line);
+  color: var(--legacy-accent);
+  background: var(--legacy-soft);
+  cursor: pointer;
+  text-decoration: none;
+  font-size: .9rem;
+  line-height: 1.4;
+  white-space: normal;
+}
+.native-example .native-action:hover, button.native-action:hover { border-color: currentColor; }
+.native-example .native-sample { overflow: auto; padding: .5rem; }
+.native-sample > * { pointer-events: none; max-width: 100%; }
+.native-status { margin-block: .6rem; color: var(--legacy-text); overflow-wrap: anywhere; font-size: .95rem; line-height: 1.5; }
+.native-sort { cursor: pointer; }
+.native-sort[aria-sort="ascending"]::after { content: " ↑"; }
+.native-sort[aria-sort="descending"]::after { content: " ↓"; }
+
+.chat-layout .chat-conversation[hidden],.media-grid .media-tile[hidden] { display: none; }
+@media (max-width: 768px) {
+  .chat-layout.native-show-rail .chat-rail { display: flex; }
+  .chat-layout.native-show-rail .chat-thread { display: none; }
+}

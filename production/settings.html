@@ -89,23 +89,23 @@
         <h2 class="settings-section-title">Notifications</h2>
         <p class="settings-section-desc">Choose what you want to be notified about.</p>
         <div class="settings-toggle-list">
-          <div class="settings-toggle-row">
+          <div class="settings-toggle-row" data-setting="Email digest">
             <div><div class="label">Email digest</div><div class="desc">Daily summary of your activity</div></div>
             <div class="toggle on"></div>
           </div>
-          <div class="settings-toggle-row">
+          <div class="settings-toggle-row" data-setting="Project updates">
             <div><div class="label">Project updates</div><div class="desc">When projects you're on change status</div></div>
             <div class="toggle on"></div>
           </div>
-          <div class="settings-toggle-row">
+          <div class="settings-toggle-row" data-setting="@mentions">
             <div><div class="label">@mentions</div><div class="desc">Push when someone mentions you in a comment</div></div>
             <div class="toggle on"></div>
           </div>
-          <div class="settings-toggle-row">
+          <div class="settings-toggle-row" data-setting="Marketing emails">
             <div><div class="label">Marketing emails</div><div class="desc">Product news and newsletters</div></div>
             <div class="toggle"></div>
           </div>
-          <div class="settings-toggle-row">
+          <div class="settings-toggle-row" data-setting="Weekly report">
             <div><div class="label">Weekly report</div><div class="desc">Performance metrics every Monday</div></div>
             <div class="toggle on"></div>
           </div>
@@ -117,15 +117,15 @@
         <h2 class="settings-section-title">Privacy & security</h2>
         <p class="settings-section-desc">Manage how your account is secured.</p>
         <div class="settings-toggle-list">
-          <div class="settings-toggle-row">
+          <div class="settings-toggle-row" data-setting="Two-factor authentication">
             <div><div class="label">Two-factor authentication</div><div class="desc">Add a second factor to every login</div></div>
             <div class="toggle on"></div>
           </div>
-          <div class="settings-toggle-row">
+          <div class="settings-toggle-row" data-setting="Public profile">
             <div><div class="label">Public profile</div><div class="desc">Allow your profile to be searchable</div></div>
             <div class="toggle on"></div>
           </div>
-          <div class="settings-toggle-row">
+          <div class="settings-toggle-row" data-setting="Activity tracking">
             <div><div class="label">Activity tracking</div><div class="desc">Share usage data to improve the product</div></div>
             <div class="toggle"></div>
           </div>
@@ -139,11 +139,11 @@
             </div>
             <div class="session-row">
               <div><div class="device">iPhone 15 · Mobile Safari</div><div class="meta">Riga, LV · 2h ago</div></div>
-              <button class="btn btn-outline btn-sm">Revoke</button>
+              <button data-action-key="revoke" class="btn btn-outline btn-sm">Revoke</button>
             </div>
             <div class="session-row">
               <div><div class="device">Chrome · Linux</div><div class="meta">London, UK · 3 days ago</div></div>
-              <button class="btn btn-outline btn-sm">Revoke</button>
+              <button data-action-key="revoke" class="btn btn-outline btn-sm">Revoke</button>
             </div>
           </div>
         </div>
@@ -159,6 +159,17 @@
             <label class="theme-option"><input type="radio" name="theme" value="light"><span>Light</span></label>
             <label class="theme-option"><input type="radio" name="theme" value="dark"><span>Dark</span></label>
             <label class="theme-option"><input type="radio" name="theme" value="system" checked><span>System</span></label>
+          </div>
+        </div>
+        <div class="settings-row">
+          <label for="dashboard-language">Language</label>
+          <div class="settings-control">
+            <select class="form-control" id="dashboard-language">
+              <option value="en">English</option>
+              <option value="es">Español</option>
+              <option value="ar">العربية</option>
+            </select>
+            <a class="btn btn-outline" href="theme.html">Theme generator</a>
           </div>
         </div>
         <div class="settings-row">
@@ -240,7 +251,7 @@
         <h2 class="settings-section-title">Team</h2>
         <p class="settings-section-desc">Manage who can access this workspace.</p>
         <div class="settings-actions" style="justify-content:flex-start;margin-bottom:12px">
-          <button class="btn btn-primary">+ Invite member</button>
+          <button data-action-key="invite" class="btn btn-primary">+ Invite member</button>
         </div>
         <div class="session-list">
           <div class="session-row">
@@ -249,15 +260,15 @@
           </div>
           <div class="session-row">
             <div style="display:flex;align-items:center;gap:10px"><div class="cell-avatar" style="background:var(--azure)">SK</div><div><div class="device">Sarah Kowalski</div><div class="meta">sarah@example.com · Designer</div></div></div>
-            <button class="btn btn-outline btn-sm">Manage</button>
+            <button data-action-key="manage" class="btn btn-outline btn-sm">Manage</button>
           </div>
           <div class="session-row">
             <div style="display:flex;align-items:center;gap:10px"><div class="cell-avatar" style="background:var(--purple)">MR</div><div><div class="device">Michael Reyes</div><div class="meta">michael@example.com · Engineer</div></div></div>
-            <button class="btn btn-outline btn-sm">Manage</button>
+            <button data-action-key="manage" class="btn btn-outline btn-sm">Manage</button>
           </div>
           <div class="session-row">
             <div style="display:flex;align-items:center;gap:10px"><div class="cell-avatar" style="background:var(--yellow)">EW</div><div><div class="device">Emily Wang</div><div class="meta">emily@example.com · PM</div></div></div>
-            <button class="btn btn-outline btn-sm">Manage</button>
+            <button data-action-key="manage" class="btn btn-outline btn-sm">Manage</button>
           </div>
         </div>
       </section>
@@ -268,15 +279,15 @@
         <p class="settings-section-desc">Irreversible actions. Be careful.</p>
         <div class="danger-row">
           <div><div class="label">Export all data</div><div class="desc">Download a JSON archive of everything in this workspace</div></div>
-          <button class="btn btn-outline">Export</button>
+          <button data-action-key="export" class="btn btn-outline">Export</button>
         </div>
         <div class="danger-row">
           <div><div class="label">Transfer ownership</div><div class="desc">Hand this workspace over to another member</div></div>
-          <button class="btn btn-outline">Transfer</button>
+          <button data-action-key="transfer" class="btn btn-outline">Transfer</button>
         </div>
         <div class="danger-row danger-critical">
           <div><div class="label">Delete account</div><div class="desc">Permanently delete this account and all associated data</div></div>
-          <button class="btn btn-outline" style="color:var(--red);border-color:var(--red)">Delete</button>
+          <button data-action-key="delete" class="btn btn-outline" style="color:var(--red);border-color:var(--red)">Delete</button>
         </div>
       </section>
     </div>

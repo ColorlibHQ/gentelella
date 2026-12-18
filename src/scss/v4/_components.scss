@@ -326,7 +326,7 @@ table.table tbody tr:hover { background: var(--bg-surface-secondary); }
 
 // Panel variant — a wider popover with header / list / footer for
 // notifications, messages, etc.
-.menu-panel { padding: 0; min-width: 320px; max-width: 380px; }
+.menu-panel { padding: 0; min-width: 0; max-width: min(380px, calc(100vw - 16px)); }
 .menu-panel .panel-content {
   display: flex;
   flex-direction: column;
@@ -1639,12 +1639,26 @@ body.cmdk-open { overflow: hidden; }
 .banner.banner-info    .banner-icon { color: var(--blue); }
 .banner-body { flex: 1; }
 .banner-body strong { color: var(--text); }
-.banner-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.banner-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 520px) {
+  .banner { flex-wrap: wrap; }
+  .banner-actions { flex-basis: 100%; }
+}
 
 // ────────────────────────
 //  POPOVER (rich content)
 // ────────────────────────
+.popover-examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+  container-type: inline-size;
+}
 .popover-trigger { position: relative; display: inline-flex; }
+@container (max-width: 420px) {
+  .popover-examples .popover-trigger { flex-basis: 100%; justify-content: center; }
+}
 .popover-trigger > .popover-content {
   position: absolute;
   top: calc(100% + 8px);

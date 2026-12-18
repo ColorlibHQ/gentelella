@@ -22,20 +22,21 @@
         <h1 class="page-title">Dashboard</h1>
       </div>
       <div class="page-actions">
-        <button class="btn btn-outline">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v12M2 8h12"/></svg>
-          New view
-        </button>
-        <button class="btn btn-primary">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 8h8M8 4v8"/></svg>
-          Create report
-        </button>
+        <a href="index.html?tool=customize" class="btn btn-outline">
+          <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v12M2 8h12"/></svg>
+          Customize
+        </a>
+        <a href="index.html?tool=analyst" class="btn btn-outline">Sales analyst</a>
+        <a href="index.html?tool=report" class="btn btn-primary">
+          <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="12" height="12" rx="2"/><path d="M2 7h12M7 7v7"/></svg>
+          Reports
+        </a>
       </div>
     </div>
   </div>
 
   <!-- ── STAT CARDS ── -->
-  <div class="row col-3">
+  <div class="row col-3" data-widget-title="Users and orders">
     <div class="card">
       <div class="stat">
         <div class="stat-icon teal">
@@ -92,7 +93,7 @@
     </div>
   </div>
 
-  <div class="row col-3">
+  <div class="row col-3" data-widget-title="Revenue and conversions">
     <div class="card">
       <div class="stat">
         <div class="stat-icon green">
@@ -150,7 +151,7 @@
   </div>
 
   <!-- ── CHART + ACTIVITY ROW ── -->
-  <div class="row col-8-4">
+  <div class="row col-8-4" data-widget-title="Network and activity">
     <div class="card">
       <div class="chart-header">
         <div class="chart-header-left">
@@ -231,14 +232,25 @@
   </div>
 
   <!-- ── TABLE + SIDEBAR WIDGETS ── -->
-  <div class="row col-8-4">
-    <div class="card">
+  <div class="row col-8-4" data-widget-title="Orders and devices">
+    <div class="card" id="recent-orders">
       <div class="card-header">
         <div>
           <div class="card-title">Recent Orders</div>
-          <div class="card-subtitle">Latest 5 transactions</div>
+          <div class="card-subtitle" role="status" id="recent-summary">Latest 5 transactions</div>
         </div>
-        <button class="btn btn-outline btn-sm">View All →</button>
+        <a class="btn btn-outline btn-sm" href="orders.html" id="all-orders">All orders →</a>
+      </div>
+      <div class="order-filters">
+        <input type="search" class="form-control" placeholder="Order, customer or product" aria-label="Search recent orders">
+        <select class="form-control" aria-label="Recent order status">
+          <option value="">All statuses</option>
+          <option value="Paid">Paid</option>
+          <option value="Processing">Processing</option>
+          <option value="Pending">Pending</option>
+          <option value="Cancelled">Cancelled</option>
+        </select>
+        <button class="btn btn-outline" type="button" data-clear>Clear</button>
       </div>
       <div class="card-body p-0">
         <div class="table-responsive">
@@ -259,40 +271,40 @@
                 <td><div class="cell-customer"><div class="cell-avatar" style="background:var(--primary)">JD</div><span class="cell-strong">John Doe</span></div></td>
                 <td>AdminLTE Pro</td>
                 <td class="cell-strong">$245</td>
-                <td><span class="status status-green">Paid</span></td>
-                <td>Feb 14</td>
+                <td data-status="Paid"><span class="status status-green">Paid</span></td>
+                <td>Apr 28</td>
               </tr>
               <tr>
                 <td class="cell-mono">#7840</td>
                 <td><div class="cell-customer"><div class="cell-avatar" style="background:var(--azure)">AS</div><span class="cell-strong">Anna Smith</span></div></td>
                 <td>Gentelella Theme</td>
                 <td class="cell-strong">$89</td>
-                <td><span class="status status-blue">Processing</span></td>
-                <td>Feb 13</td>
+                <td data-status="Processing"><span class="status status-blue">Processing</span></td>
+                <td>Apr 28</td>
               </tr>
               <tr>
                 <td class="cell-mono">#7839</td>
                 <td><div class="cell-customer"><div class="cell-avatar" style="background:var(--purple)">RJ</div><span class="cell-strong">Robert Jones</span></div></td>
                 <td>Dashboard Pack</td>
                 <td class="cell-strong">$490</td>
-                <td><span class="status status-green">Paid</span></td>
-                <td>Feb 13</td>
+                <td data-status="Paid"><span class="status status-green">Paid</span></td>
+                <td>Apr 28</td>
               </tr>
               <tr>
                 <td class="cell-mono">#7838</td>
                 <td><div class="cell-customer"><div class="cell-avatar" style="background:var(--yellow)">EW</div><span class="cell-strong">Emily Wang</span></div></td>
                 <td>ArchitectUI</td>
                 <td class="cell-strong">$125</td>
-                <td><span class="status status-yellow">Pending</span></td>
-                <td>Feb 12</td>
+                <td data-status="Pending"><span class="status status-yellow">Pending</span></td>
+                <td>Apr 27</td>
               </tr>
               <tr>
                 <td class="cell-mono">#7837</td>
                 <td><div class="cell-customer"><div class="cell-avatar" style="background:var(--red)">MK</div><span class="cell-strong">Mark Kim</span></div></td>
                 <td>Bootstrap Bundle</td>
                 <td class="cell-strong">$67</td>
-                <td><span class="status status-red">Cancelled</span></td>
-                <td>Feb 11</td>
+                <td data-status="Cancelled"><span class="status status-red">Cancelled</span></td>
+                <td>Apr 27</td>
               </tr>
             </tbody>
           </table>
@@ -347,7 +359,7 @@
   </div>
 
   <!-- ── BOTTOM ROW ── -->
-  <div class="row col-3">
+  <div class="row col-3" data-widget-title="Visitors and tasks">
     <!-- Visitors -->
     <div class="card">
       <div class="card-header"><div class="card-title">Visitors by Location</div></div>

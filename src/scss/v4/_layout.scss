@@ -451,8 +451,9 @@
 }
 .tb-btn.tb-docs svg { width: 15px; height: 15px; }
 .tb-btn .dot {
-  position: absolute; top: 6px; inset-inline-end: 6px;
-  width: 6px; height: 6px;
+  position: absolute; top: -3px; inset-inline-end: -3px;
+  min-width: 16px; padding: 1px 3px;
+  font-size: 10px; font-weight: var(--font-weight-bold); color: var(--sidebar-text-active);
   background: var(--red);
   border: 1.5px solid white;
   border-radius: 50%;
@@ -557,7 +558,9 @@
 @media (max-width: 920px) {
   .col-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.topbar .tb-search { display: none; }
 @media (max-width: 768px) {
+  .topbar .tb-search { display: inline-flex; }
   .sidebar {
     transform: translateX(-100%);
     transition: transform 220ms ease;
@@ -566,15 +569,8 @@
   .sidebar.open { transform: translateX(0); }
   .main { margin-inline-start: 0; }
   .topbar { inset-inline-start: 0; padding: 0 12px; }
-  // The 240px search box, breadcrumb, and notification/message buttons can't
-  // coexist with a 32px avatar inside a 375px viewport without forcing the
-  // layout viewport to scale. Drop the wide pieces; cmd-K still works for
-  // hardware-keyboard users, and page-pretitle/page-title carry breadcrumb
-  // context. Avatar gets a real touch target.
-  .topbar .breadcrumb,
-  .topbar .search-box,
-  .topbar .tb-notifications,
-  .topbar .tb-messages { display: none; }
+  // Keep the notification and message menus accessible on phones.
+  .topbar .breadcrumb, .topbar .search-box, .topbar .tb-docs { display: none; }
   .topbar .tb-avatar { width: 32px; height: 32px; }
   // minmax(0, 1fr) — without it a wide intrinsic child (table, code block,
   // long unbroken text) pushes the column wider than the viewport, which

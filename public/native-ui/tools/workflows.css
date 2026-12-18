@@ -1,0 +1,48 @@
+.native-tools .mail-check {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  cursor: pointer;
+  min-height: 40px;
+  margin: 0;
+  padding-inline: .25rem;
+}
+.native-tools .mail-check input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  accent-color: var(--legacy-accent);
+  cursor: pointer;
+}
+.native-tools .tool-board [data-task] {
+  gap: .45rem;
+  cursor: grab;
+  border-block-end: 1px solid var(--legacy-line);
+  padding-block-end: .9rem;
+}
+.native-tools .tool-board [data-task] select {
+  max-width: 100%;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  height: auto;
+  font-size: .95em;
+}
+.native-tools .tool-board [data-stage].drop-target {
+  outline: 2px dashed var(--legacy-accent);
+  outline-offset: 3px;
+}
+.native-tools .workflow-log {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.native-tools .workflow-log .tool-item {
+  display: grid;
+  justify-content: stretch;
+  gap: .3rem;
+}
+.native-tools .workflow-log [data-unread] {
+  border-inline-start: .2rem solid var(--legacy-accent);
+  padding-inline-start: .8rem;
+}

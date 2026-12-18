@@ -1,9 +1,9 @@
+import { compose } from './action-base.js';
 // Detail modals for project cards and contact cards. Imported by inline
 // scripts in production/projects.html and production/contacts.html so each
 // page stays self-contained while the modal markup lives here.
 
 import { showModal } from './modal.js';
-import { showToast } from './toast.js';
 
 const MEMBER_NAMES = {
   SK: { name: 'Sarah Kowalski', role: 'Designer',  color: 'azure' },
@@ -132,7 +132,7 @@ export function openProjectModal({ title, client, status, sCls, desc, pct, due, 
     size: 'lg',
     actions: [
       { label: 'Close', variant: 'outline' },
-      { label: 'Open project', variant: 'primary', action: () => showToast(`Opening: ${title}`) }
+      { label: 'Open project', variant: 'primary', action: () => (location.href = 'project_detail.html') }
     ]
   });
 }
@@ -172,7 +172,7 @@ export function openContactModal({ name, ini, color, role, projects, tasks, msgs
     body,
     actions: [
       { label: 'Close',   variant: 'outline' },
-      { label: 'Message', variant: 'outline', action: () => showToast(`Compose to: ${name}`) },
+      { label: 'Message', variant: 'outline', action: () => compose({subject: name}) },
       { label: 'View profile', variant: 'primary', action: () => { window.location.href = 'profile.html'; } }
     ]
   });

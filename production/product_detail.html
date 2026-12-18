@@ -22,7 +22,7 @@
         <h1 class="page-title">AdminLTE Pro</h1>
       </div>
       <div class="page-actions">
-        <button class="btn btn-outline">← Back to catalog</button>
+        <button data-command="catalog" class="btn btn-outline">← Back to catalog</button>
       </div>
     </div>
   </div>
@@ -238,7 +238,7 @@
 </main>
 
 <script type="module">
-import { showToast } from '/src/v4/toast.js';
+
 
 // Gallery — load SVG mockups + handle thumbnail switching
 import('/src/v4/product-mockups.js').then(({ MOCKUPS, RELATED }) => {
@@ -292,15 +292,6 @@ document.querySelector('.product-tabs').addEventListener('click', (e) => {
   });
 });
 
-// Cart actions
-document.getElementById('add-cart').addEventListener('click', (e) => {
-  e.stopPropagation();
-  showToast(`Added ${qty.value} × AdminLTE Pro to cart`, { variant: 'success' });
-});
-document.getElementById('buy-now').addEventListener('click', (e) => {
-  e.stopPropagation();
-  showToast('Redirecting to checkout…', { variant: 'success' });
-});
 </script>
 
 </body>

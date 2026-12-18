@@ -1,0 +1,11 @@
+{
+  "name": "gentelella-browser-tests",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node scripts/check-native-display.mjs && node scripts/check-interactions.mjs && node scripts/check-tools.mjs && node scripts/check-flows.mjs && node scripts/check-extensions.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0"
+  }
+}

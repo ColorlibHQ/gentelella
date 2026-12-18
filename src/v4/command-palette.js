@@ -1,3 +1,4 @@
+import { toggleTheme } from './preferences.js';
 // Command palette — global ⌘K / Ctrl+K modal with fuzzy search.
 // Pulls search targets from the same NAV array the sidebar uses, plus a
 // curated list of inline actions (theme toggle, sign out, etc.). No external
@@ -12,6 +13,18 @@ import { NAV } from './shell-render.js';
 import { shellLink, shellList, signOut } from './shell-config.js';
 import { showToast } from './toast.js';
 import { showModal } from './modal.js';
+
+window.dashboardRecords = async (query) => {
+  if (shellList('pages')) {return [];}
+  const { records } = await import('./search-records.js');
+  return records(query);
+};
+
+window.dashboardMessageHref = ({ kind, threadId, messageId }) => {
+  if (kind === 'mail') {return 'inbox.html?message=' + encodeURIComponent(messageId);}
+  if (kind === 'chat') {return 'chat.html?' + new URLSearchParams({ thread: threadId, message: messageId });}
+  return null;
+};
 
 let host = null;
 let inputEl = null;
@@ -84,14 +97,6 @@ function buildItems() {
   return out;
 }
 
-function toggleTheme() {
-  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-  try { localStorage.setItem('theme', next); } catch (_e) { /* private mode */ }
-  document.documentElement.setAttribute('data-theme', next);
-  const btn = document.querySelector('.theme-toggle');
-  if (btn) {btn.setAttribute('aria-pressed', next === 'dark' ? 'true' : 'false');}
-}
-
 // Score = lower is better. Subsequence match wins; consecutive characters get
 // a bonus; word-boundary starts get a bigger bonus.
 function score(query, target) {
@@ -121,16 +126,46 @@ function score(query, target) {
   return s;
 }
 
+// Match translated navigation labels in addition to the English shortcuts.
+function localizedKeywords(item) {
+  const language = document.documentElement.lang;
+  if (language === 'en') {return item.keywords;}
+  const index = language === 'ar' ? 1 : 0;
+  const labels = window.legacyLabels || {};
+  const translated = [item.label, item.section].filter(Boolean)
+    .map(label => labels[label.toLowerCase()]?.[index] || '').join(' ');
+  return (item.keywords + ' ' + translated).toLowerCase();
+}
+
 function applyFilter() {
   const q = inputEl.value.trim().toLowerCase();
   if (!q) {
     filtered = items.slice();
   } else {
     filtered = items
-      .map((it) => ({ it, s: score(q, it.keywords) }))
+      .map((it) => ({ it, s: score(q, localizedKeywords(it)) }))
       .filter((x) => x.s !== Infinity)
       .sort((a, b) => a.s - b.s)
       .map((x) => x.it);
+  }
+  if (window.dashboardFlows && !shellList('pages')) {
+    const query = inputEl.value.trim();
+    const label = {es:'Buscar registros y favoritos', ar:'البحث في السجلات والمفضلة'}[document.documentElement.lang] || 'Search records and pins';
+    const action = { kind: 'action', label, action: () => window.dashboardFlows.open(query) };
+    const results = filtered;
+    const position = q && results.length ? 1 : 0;
+    results.splice(position, 0, action);
+    if (q) {
+      window.dashboardRecords(query).then(rows => {
+        if (!host || filtered !== results || !rows.length) {return;}
+        const matches = rows.slice(0, 4).map(row => ({
+          kind: 'page', section: row.group, label: row.title, href: row.href
+        }));
+        results.splice(position, 0, ...matches);
+        if (activeIndex > position) {activeIndex += matches.length;}
+        renderList();
+      }).catch(() => { /* Keep page shortcuts available if this optional module is offline. */ });
+    }
   }
   activeIndex = 0;
   renderList();
@@ -231,7 +266,7 @@ function open() {
   });
   host.addEventListener('click', (e) => { if (e.target === host) {close();} });
 
-  renderList();
+  applyFilter();
   inputEl.focus();
 }
 
@@ -253,6 +288,7 @@ export function initCommandPalette() {
   initCommandPalette._wired = true;
 
   document.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || window.dashboardFlows) {return;}
     const isK = e.key === 'k' || e.key === 'K';
     if (isK && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
@@ -261,7 +297,8 @@ export function initCommandPalette() {
   });
 
   // Topbar search box opens the palette on focus/click — repurposes the existing UI.
-  const search = document.querySelector('.search-box input');
+  document.querySelector('.topbar .tb-search')?.addEventListener('click', open);
+  const search = document.querySelector('.topbar .search-box input');
   if (search) {
     const opener = (e) => { e.preventDefault(); search.blur(); open(); };
     search.addEventListener('focus', opener);

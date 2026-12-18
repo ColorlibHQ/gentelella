@@ -57,6 +57,7 @@ function position(menu, trigger) {
   let left = rect.right - mw;
   // Flip up if not enough room below.
   if (top + mh > window.innerHeight - 8) {top = rect.top - mh - margin;}
+  top = Math.max(8, top);
   // Clamp horizontally.
   left = Math.max(8, Math.min(left, window.innerWidth - mw - 8));
   menu.style.top = `${Math.round(top)}px`;
@@ -139,7 +140,9 @@ document.addEventListener('keydown', (e) => {
     if (t) {t.focus();}
   }
 });
-window.addEventListener('scroll', closeMenu, { passive: true, capture: true });
+window.addEventListener('scroll', (event) => {
+  if (openMenuEl && (!(event.target instanceof window.Node) || !openMenuEl.contains(event.target))) {closeMenu();}
+}, { passive: true, capture: true });
 window.addEventListener('resize', closeMenu);
 
 // Default card menu — fed into openMenu(trigger, ...) by the card-opt-btn

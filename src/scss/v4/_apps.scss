@@ -341,6 +341,15 @@
   .settings-row { grid-template-columns: 1fr; gap: 6px; }
 }
 
+.profile-provider {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border-color-light);
+  border-radius: var(--radius);
+}
 .profile-control { flex-direction: row; align-items: center; gap: 14px; }
 .profile-preview {
   width: 56px; height: 56px;

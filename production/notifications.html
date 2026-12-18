@@ -23,10 +23,10 @@
       </div>
       <div class="page-actions">
         <button class="btn btn-outline" id="mark-all-read">Mark all read</button>
-        <button class="btn btn-outline">
+        <a class="btn btn-outline" href="settings.html#notifications">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="3"/><path d="M8 1v3M8 12v3M1 8h3M12 8h3"/></svg>
           Settings
-        </button>
+        </a>
       </div>
     </div>
   </div>
@@ -56,20 +56,7 @@
 </main>
 
 <script type="module">
-const notifications = [
-  { id:1, kind:'info',    cat:'all',      from:'Stripe',     text:'Payment of $499.00 received from Acme Corp', time:'2 min ago',   unread:true },
-  { id:2, kind:'task',    cat:'reviews',  from:'GitHub',     text:'PR #248 ready for review on the analytics-pipeline repo', time:'14 min ago',  unread:true },
-  { id:3, kind:'alert',   cat:'all',      from:'Linear',     text:'GEN-128 marked as urgent — needs attention before EOD', time:'1 hour ago',  unread:true },
-  { id:4, kind:'mention', cat:'mentions', from:'Sarah K.',   text:'Mentioned you in a comment on "Q2 Marketing Campaign"', time:'2 hours ago', unread:true },
-  { id:5, kind:'info',    cat:'all',      from:'Vercel',     text:'Deployment succeeded — gentelella-v4.vercel.app live in 28s', time:'3 hours ago', unread:false },
-  { id:6, kind:'task',    cat:'reviews',  from:'GitHub',     text:'PR #246 was merged into main by Michael R.', time:'5 hours ago', unread:false },
-  { id:7, kind:'mention', cat:'mentions', from:'Notion',     text:'You were mentioned in "Q2 OKRs" by Emily Wang', time:'Yesterday',   unread:false },
-  { id:8, kind:'info',    cat:'all',      from:'Stripe',     text:'Subscription renewed — Pro plan $29 billed for May 2026', time:'Yesterday',   unread:false },
-  { id:9, kind:'alert',   cat:'all',      from:'System',     text:'Scheduled maintenance window: April 30 02:00–04:00 UTC', time:'2 days ago',  unread:false },
-  { id:10, kind:'task',   cat:'reviews',  from:'Linear',     text:'GEN-129 assigned to you — fix table sort indicators', time:'2 days ago',  unread:false },
-  { id:11, kind:'mention', cat:'mentions', from:'Diego R.',  text:'Replied to your comment on "Customer feedback summary"', time:'3 days ago',  unread:false },
-  { id:12, kind:'info',   cat:'all',      from:'Notion',     text:'Page "API integration guide" was edited by Tom Hardy', time:'4 days ago',  unread:false }
-];
+import { demoNotifications, markSeen, onActivity } from '/src/v4/activity.js';
 
 const ICON = {
   info:    '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 5v3M8 11h.01"/></svg>',
@@ -80,7 +67,7 @@ const ICON = {
 
 let filter = 'all';
 
-function visible() {
+function visible(notifications) {
   if (filter === 'all') return notifications;
   if (filter === 'unread') return notifications.filter((n) => n.unread);
   return notifications.filter((n) => n.cat === filter);
@@ -89,7 +76,8 @@ function visible() {
 function render() {
   const list = document.getElementById('notif-list');
   const empty = document.getElementById('notif-empty');
-  const items = visible();
+  const notifications = demoNotifications();
+  const items = visible(notifications);
   if (!items.length) {
     list.innerHTML = '';
     empty.hidden = false;
@@ -109,6 +97,7 @@ function render() {
   // Update unread counter
   const unread = notifications.filter((n) => n.unread).length;
   const badge = document.getElementById('count-unread');
+  document.getElementById('mark-all-read').disabled = unread === 0;
   badge.textContent = unread;
   badge.style.display = unread ? '' : 'none';
 }
@@ -124,17 +113,16 @@ document.getElementById('notif-list').addEventListener('click', (e) => {
   const row = e.target.closest('.notification-row');
   if (!row) return;
   const id = parseInt(row.dataset.id, 10);
-  const n = notifications.find((x) => x.id === id);
-  if (n) n.unread = false;
-  render();
+  markSeen([id]);
+  document.querySelector('.notification-row[data-id="' + id + '"]')?.focus();
 });
 
 document.getElementById('mark-all-read').addEventListener('click', (e) => {
   e.stopPropagation();
-  notifications.forEach((n) => { n.unread = false; });
-  render();
+  markSeen(demoNotifications().map(item => item.id));
 });
 
+onActivity(render);
 render();
 </script>
 

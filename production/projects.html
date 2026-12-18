@@ -22,8 +22,9 @@
         <h1 class="page-title">Projects</h1>
       </div>
       <div class="page-actions">
-        <button class="btn btn-outline">Filters</button>
-        <button class="btn btn-primary">
+        <a class="btn btn-outline" href="index.html?tool=projects&amp;view=milestones">Milestones</a>
+        <button data-command="filters" class="btn btn-outline">Filters</button>
+        <button data-command="project" class="btn btn-primary">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 8h8M8 4v8"/></svg>
           New project
         </button>
@@ -31,23 +32,14 @@
     </div>
   </div>
 
+  <div data-flow-board></div>
   <div class="row col-3" id="projects-grid"></div>
 
 </div>
 </main>
 
 <script type="module">
-const projects = [
-  ['Acme Website Redesign',   'Acme Corp',      'On track',     'green',    'Refresh of the public marketing site with new brand identity.', 78, 'Apr 30',  ['SK','MR','EW']],
-  ['Mobile App v2',           'Globex Inc',     'At risk',      'yellow',   'Major rewrite of the iOS/Android app on shared React Native core.', 42, 'Jun 15', ['MK','LP','DR','YT']],
-  ['Internal Dashboard',      'Initech',        'On track',     'green',    'New analytics dashboard replacing the legacy Tableau setup.', 91, 'May 12',  ['TH','MR']],
-  ['Q2 Marketing Campaign',   'Acme Corp',      'On track',     'green',    'Cross-channel campaign for the new product line launch.', 33, 'May 28',  ['LP','EW','SK']],
-  ['Payment Migration',       'Stark Ind.',     'Blocked',      'red',      'Move from legacy gateway to new processor with zero downtime.', 18, 'Jul 02',  ['DR','MK']],
-  ['Design System v3',        'Internal',       'On track',     'green',    'Tokens, components, and Figma library refresh for v4 era.', 64, 'May 20',  ['SK','EW','LP','TH']],
-  ['Help Center Rewrite',     'Umbrella Co',    'On hold',      'yellow',   'Migration to new docs platform with full content audit.',     5,  'TBD',     ['YT','MR']],
-  ['SOC 2 Compliance',        'Internal',       'On track',     'green',    'Type II audit prep with controls, evidence, and policies.',  72, 'Jun 30',  ['DR','TH']],
-  ['Pricing Experiment',      'Tyrell Corp',    'On track',     'green',    'A/B test of three new pricing tiers across funnel.',         50, 'May 05',  ['LP','MK']]
-];
+import { projects } from '/src/v4/project-data.js';
 const colorMap = { primary:'var(--primary)', azure:'var(--azure)', purple:'var(--purple)', yellow:'var(--yellow)', red:'var(--red)', green:'var(--green)', blue:'var(--blue)' };
 const memberColors = { SK:'azure', MR:'purple', EW:'yellow', MK:'red', LP:'green', DR:'blue', YT:'primary', TH:'purple' };
 const statusCls = { green:'status-green', yellow:'status-yellow', red:'status-red' };
@@ -89,6 +81,10 @@ import('/src/v4/details.js').then(({ openProjectModal }) => {
     const [title, client, status, sCls, desc, pct, due, members] = p;
     openProjectModal({ title, client, status, sCls, desc, pct, due, members });
   });
+  const selected = new URLSearchParams(location.search).get('project');
+  if (selected !== null) {
+    [...grid.querySelectorAll('[data-idx]')].find(card => card.dataset.idx === selected)?.click();
+  }
 });
 </script>
 

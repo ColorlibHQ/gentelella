@@ -1,0 +1,79 @@
+/* Keep the existing theme generator in charge of its own palette. */
+html[data-theme='dark'] {
+  --text-muted: var(--legacy-muted);
+  --text-secondary: var(--legacy-muted);
+  --text-disabled: color-mix(in srgb, var(--legacy-muted) 80%, var(--legacy-bg));
+  --border-color: var(--legacy-line);
+  --border-color-light: color-mix(in srgb, var(--legacy-line) 72%, var(--legacy-bg));
+}
+html[data-theme='dark'] :is(.auth-card, .settings-section, .dt-container .dt-input,
+  .order-filters .form-control, .auth-form .form-control) {
+  color: var(--text);
+  border-color: var(--border-color);
+  background-color: var(--bg-surface);
+}
+html .sidebar .nav-text,
+html .sidebar .nav-label {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.4;
+}
+html .sidebar .nav-label { color: color-mix(in srgb, var(--sidebar-text), var(--sidebar-text-active) 35%); }
+html .sidebar .nav-link:not(.active, :hover), html .sidebar .nav-sublink:not(.active, :hover) {
+  color: color-mix(in srgb, var(--sidebar-text), var(--sidebar-text-active) 25%);
+}
+html .topbar :is(.breadcrumb, .search-box) { min-width: 0; }
+html .topbar .breadcrumb { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html .settings-control, html .settings-section, html .settings-row { min-width: 0; }
+html .settings-control { flex-wrap: wrap; }
+html[dir='rtl'] .sidebar .nav-tree .nav-sub > .nav-sub-inner { padding-inline: 28px 0; }
+html[dir='rtl'] :is(.nav-text, .nav-label, .nav-sublink, .breadcrumb, .page-title, .card-title) {
+  letter-spacing: normal;
+}
+html[dir='rtl'] .sidebar .nav-link, html[dir='rtl'] .table th,
+html[dir='rtl'] .dt-container :is(th, td):not(.dt-type-numeric) { text-align: start; }
+html[dir='rtl'] .order-filters input[type='search'] { text-align: start; }
+html[dir='rtl'] .cell-mono { direction: ltr; unicode-bidi: isolate; text-align: right; }
+html[dir='rtl'] :is(.dt-search, .auth-card) label { text-align: start; }
+html[dir='rtl'] :is(.card-header, .page-actions, .settings-control, .order-filters) { column-gap: .55rem; }
+html[dir='rtl'] .page-actions .btn { flex-wrap: wrap; }
+html .page-actions, html .card-header, html .page-header { flex-wrap: wrap; }
+html .page-title, html .card-title, html .page-subtitle { overflow-wrap: anywhere; }
+html .page-actions > .btn { white-space: normal; height: auto; min-height: 32px; }
+html .page-header > *, html .card-header > * { min-width: 0; max-width: 100%; }
+
+@media (max-width: 575.98px) {
+  html .settings-control.theme-options { gap: .5rem; }
+  html .settings-control .theme-option { max-width: 100%; }
+  html .settings-row, html .settings-control, html .card-header { row-gap: .5rem; }
+  html .settings-control .btn, html .card-header > .btn { height: auto; white-space: normal; }
+  html .order-filters :is(.btn, .form-control) { min-width: 0; }
+  html .page-actions { gap: .375rem; }
+  html .card .dt-container .dt-layout-row { flex-wrap: wrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html :is(.sidebar, .nav-tree .nav-sub, .nav-link, .nav-sublink) { transition: none; }
+}
+
+@media (max-width: 575.98px) {
+  html .main :is(.btn-group, .segmented, .tabs, .tab-bar, .pagination) { max-width: 100%; flex-wrap: wrap; }
+  html .main .card-body :is(.btn, .badge, .chip) { max-width: 100%; }
+  html .main .card-body .btn { white-space: normal; height: auto; min-height: 32px; }
+  html .main .card-body :is(.btn-group .btn, .segmented button) { padding-inline: 8px; }
+}
+@media (max-width: 575.98px) {
+  html .main .card-body .status[data-tooltip]::after {
+    left: auto;
+    right: 0;
+    max-width: 180px;
+    white-space: normal;
+    width: max-content;
+    transform: translateY(0);
+  }
+  html[dir='rtl'] .main .card-body .status[data-tooltip]::after { left: 0; right: auto; }
+}
+html[data-theme='dark'] [data-tooltip]::after { color: var(--body-bg); }
+html .calendar-grid { grid-template-columns: repeat(7, minmax(72px, 1fr)); overflow-x: auto; }
+html .calendar-grid .calendar-day { min-width: 0; }
+html[data-theme='dark'] .calendar-event { color: var(--text); }

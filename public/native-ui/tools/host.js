@@ -1,0 +1,30 @@
+export default {
+  slug: 'gentelella', name: 'Gentelella', color: '#0C786B',
+  mount: 'main.main > .page-wrapper',
+  hide: ':scope > .page-header, :scope > .row',
+  widgets: ':scope > .row',
+  card: 'card',
+  body: 'card-body',
+  heading: 'card-title',
+  primary: 'btn btn-primary',
+  secondary: 'btn btn-outline',
+  input: 'form-control',
+  table: 'table',
+  title: 'page-title',
+  destinations: {
+    calendar: 'calendar.html',
+    email: 'inbox.html',
+    compose: 'inbox.html#compose',
+    chat: 'chat.html',
+    projects: 'projects.html',
+    team: 'user_management.html',
+    sales: 'index3.html',
+    billing: 'settings.html#billing',
+    settings: 'settings.html',
+    theme: 'theme.html',
+    signin: 'login.html',
+    signup: 'register.html',
+    components: 'playground.html',
+    guide: 'faq.html'
+  }
+};
