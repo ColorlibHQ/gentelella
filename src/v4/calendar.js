@@ -88,7 +88,7 @@ function escapeHtml(s) {
 
 function render(state) {
   const { gridEl, monthEl, year, month } = state;
-  monthEl.textContent = `${MONTHS[month]} ${year}`;
+  monthEl.textContent = new Intl.DateTimeFormat(document.documentElement.lang, {year:'numeric', month:'long'}).format(new Date(year, month, 1));
 
   const today = new Date();
   const todayKey = isoKey(today.getFullYear(), today.getMonth(), today.getDate());
@@ -357,7 +357,7 @@ export function initCalendar() {
 
   seedOnce();
 
-  const initial = monthEl.textContent.trim().split(/\s+/);
+  const initial = (monthEl.dataset.start || monthEl.textContent).trim().split(/\s+/);
   const initialMonth = MONTHS.indexOf(initial[0]);
   const initialYear = parseInt(initial[1], 10);
 
@@ -369,6 +369,8 @@ export function initCalendar() {
   };
 
   render(state);
+
+  window.addEventListener('legacychange', () => render(state));
 
   // Prev / next month — calendar-toolbar nav buttons
   const navBtns = document.querySelectorAll('.calendar-toolbar .nav-btns .card-opt-btn');
@@ -389,7 +391,7 @@ export function initCalendar() {
 
   // Page-action buttons
   document.querySelectorAll('.page-actions .btn').forEach((b) => {
-    const label = b.textContent.trim().toLowerCase();
+    const label = b.dataset.pageAction;
     if (label === 'today') {
       b.addEventListener('click', (e) => {
         e.stopPropagation(); e.preventDefault();
@@ -398,7 +400,7 @@ export function initCalendar() {
         state.month = now.getMonth();
         render(state);
       });
-    } else if (label.includes('new event')) {
+    } else if (label === 'new event') {
       b.addEventListener('click', (e) => {
         e.stopPropagation(); e.preventDefault();
         openCreateForm(state);

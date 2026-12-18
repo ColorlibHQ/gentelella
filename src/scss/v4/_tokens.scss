@@ -152,7 +152,9 @@ a:hover { text-decoration: underline; }
 // Cross-document view transitions: smooth cross-fade between same-origin
 // pages in Chrome 126+. Other browsers ignore the at-rule. The default
 // transition duration (250ms) feels slightly heavy; trim to 180ms.
-@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 180ms;

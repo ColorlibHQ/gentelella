@@ -178,7 +178,7 @@
           </div>
 
           <!-- Table -->
-          <div>
+          <div class="table-responsive">
             <div class="theme-section-label">Table</div>
             <table class="table" style="border:1px solid var(--border-color-light);border-radius:var(--radius);overflow:hidden">
               <thead><tr><th>Name</th><th>Plan</th><th>Status</th></tr></thead>
@@ -229,6 +229,14 @@ function load() {
 function save() {
   try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_e) {}
 }
+// Start from the dashboard palette, then let the local preview take over.
+const rootStyle = document.documentElement.style;
+const accent = rootStyle.getPropertyValue('--primary');
+if (/^#[0-9a-f]{6}$/i.test(accent)) {
+  state.primary = accent;
+  state.primaryDk = darken(accent, 0.12);
+  ['--primary', '--primary-dk', '--primary-lt'].forEach(name => rootStyle.removeProperty(name));
+}
 Object.assign(state, load());
 
 // Build a <style> tag with our overrides — no global storage so the rest
@@ -260,6 +268,7 @@ function applyOverrides() {
     }
   `;
   document.documentElement.setAttribute('data-theme', state.mode);
+  document.documentElement.dataset.legacyTheme = state.mode;
   paintTokenOutput();
   save();
   // Re-init charts so they pick up the new tokens (mutation observer in
@@ -296,9 +305,15 @@ function paintTokenOutput() {
 
 // ── Bind controls ──
 
+window.addEventListener('legacychange', ({detail}) => {
+  state.mode = detail.theme;
+  document.querySelectorAll('input[name="mode"]').forEach(r => { r.checked = r.value === state.mode; });
+  applyOverrides();
+});
+
 const swatches = document.querySelectorAll('.theme-swatch');
 swatches.forEach((sw) => {
-  if (sw.dataset.primary === state.primary) {sw.classList.add('active');} else {sw.classList.remove('active');}
+  if (sw.dataset.primary.toLowerCase() === state.primary.toLowerCase()) {sw.classList.add('active');} else {sw.classList.remove('active');}
   sw.addEventListener('click', () => {
     swatches.forEach((s) => s.classList.remove('active'));
     sw.classList.add('active');
@@ -312,8 +327,11 @@ swatches.forEach((sw) => {
 
 const customInput = document.getElementById('custom-color');
 const customPicker = document.getElementById('custom-color-picker');
+customInput.value = state.primary;
+customPicker.value = state.primary;
 const updateCustom = (val) => {
   if (!/^#[0-9a-f]{6}$/i.test(val)) {return;}
+  customPicker.value = val;
   state.primary = val;
   state.primaryDk = darken(val, 0.12);
   swatches.forEach((s) => s.classList.toggle('active', s.dataset.primary?.toLowerCase() === val.toLowerCase()));
@@ -454,7 +472,9 @@ applyOverrides();
   border-bottom: 2px solid white;
 }
 @media (max-width: 1100px) {
-  .theme-layout { grid-template-columns: 1fr; }
+  .theme-layout { grid-template-columns: minmax(0, 1fr); }
+  .theme-controls .segmented { flex-wrap: wrap; }
+  .theme-controls #custom-color { min-width: 0; }
 }
 </style>
 

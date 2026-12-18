@@ -230,12 +230,6 @@ function shellInjectionPlugin() {
           out = out.replace(/<\/head>/i, `${seo}\n</head>`);
         }
 
-        // Pre-paint theme + direction script: read stored theme and text
-        // direction and apply them to <html> before the body renders, so
-        // neither dark mode nor RTL flashes the wrong way round.
-        const prePaint = `<script>(function(){try{var t=localStorage.getItem('theme');var d=window.matchMedia('(prefers-color-scheme: dark)').matches;var theme=t||(d?'dark':'light');document.documentElement.setAttribute('data-theme',theme);var dir=localStorage.getItem('dir');if(dir==='rtl'||dir==='ltr'){document.documentElement.setAttribute('dir',dir);}}catch(e){}})();</script>`;
-        out = out.replace(/<\/head>/i, `${prePaint}\n</head>`);
-
         // Admin-shell injection only fires for pages with body[data-shell="admin"].
         // Quote-aware match: data-breadcrumb values contain a literal ">"
         // ("Home > Dashboard"), so a naive [^>]* would truncate mid-attribute.
@@ -264,11 +258,59 @@ function shellInjectionPlugin() {
 // `preview` also honors BASE_PATH so you can verify the built site at the
 // real path it'll be served from. `dev` always runs at `/` since the dev
 // server doesn't read built artifacts.
+// Include standalone pages too. Resolve relative production URLs from each
+// HTML entry, including nested pages, and keep public assets unbundled.
+function nativePreferences() {
+  let base;
+  return {
+    name: 'native-preferences',
+    configResolved(config) {
+      base = config.base;
+    },
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, { path }) {
+        const depth = path.split('/').filter(Boolean).length - 1;
+        const prefix = base === './' || !base ? '../'.repeat(Math.max(0, depth)) || './' : base;
+        const ui = prefix + 'native-ui/';
+        const start = `\n<script src="${ui}prefs.js"></script>
+<script>
+  (function () {
+    const root = document.documentElement;
+    function apply() {
+      const mode = root.dataset.legacyTheme;
+      if (mode && root.dataset.theme !== mode) root.dataset.theme = mode;
+    }
+    try {
+      // Migrate the original preference once, before the first paint.
+      const saved = localStorage.getItem('theme');
+      if (!localStorage.getItem('gentelella-desk-theme') && ['dark', 'light'].includes(saved)
+          && !localStorage.getItem('gentelella-theme-migrated')) {
+        window.legacyPreferences?.setMode(saved);
+      }
+      localStorage.setItem('gentelella-theme-migrated', '1');
+    } catch { /* Optional migration. */ }
+    apply();
+    window.addEventListener('legacychange', apply);
+  })();
+</script>`;
+        const end = `<link rel="stylesheet" href="${ui}base.css">
+<link rel="stylesheet" href="${ui}template.css">
+<script src="${ui}labels.js" defer></script>
+<script src="${ui}page.js" defer></script>`;
+        return html
+          .replace(/<head\b[^>]*>(?:\s*<meta\s+charset=[^>]+>)?/i, match => match + start)
+          .replace(/<\/head>/i, end + '\n</head>');
+      }
+    }
+  };
+}
+
 export default defineConfig(({ command }) => ({
   root: '.',
   base: command === 'serve' ? '/' : (process.env.BASE_PATH ?? '/'),
   publicDir: 'public',
-  plugins: [shellInjectionPlugin(), rootRedirectPlugin(), sitemapPlugin(), structuredDataPlugin()],
+  plugins: [nativePreferences(), shellInjectionPlugin(), rootRedirectPlugin(), sitemapPlugin(), structuredDataPlugin()],
   logLevel: 'info',
   clearScreen: false,
   build: {
@@ -381,9 +423,10 @@ export default defineConfig(({ command }) => ({
   resolve: {
     // Modern build without jQuery aliases
   },
+  dev: {
+    sourcemap: { css: process.env.NODE_ENV !== 'production' }
+  },
   css: {
-    // Enable CSS source maps only in development (saves ~8MB in production build)
-    devSourcemap: process.env.NODE_ENV !== 'production',
     preprocessorOptions: {
       scss: {
         // Silence Sass deprecation warnings

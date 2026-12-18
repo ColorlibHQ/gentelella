@@ -43,10 +43,10 @@ SHORT_CACHE='Cache-Control: public, max-age=60, must-revalidate'
 NO_CACHE='Cache-Control: no-cache, no-store, must-revalidate'
 
 echo ""
-echo "→ Pass 1/3: sync hashed assets with long-cache (prunes orphans)"
-# rclone sync handles deletes for the whole tree; we set the long-cache
+echo "→ Pass 1/3: copy assets with long cache (retain old hashes)"
+# Retain prior hashes for open tabs. We set the long-cache
 # header for everything. Pass 2 will overwrite mutable files with shorter cache.
-rclone sync dist/ "$BUCKET/" \
+rclone copy dist/ "$BUCKET/" \
   --header-upload "$LONG_CACHE" \
   --progress
 
@@ -54,9 +54,11 @@ echo ""
 echo "→ Pass 2/3: re-upload HTML pages + llms.txt with short cache"
 # `--ignore-times` forces re-upload (and thus header rewrite) even when
 # content matches — necessary because rclone otherwise skips identical files.
+# The native UI also uses stable, unversioned paths.
 # llms.txt rides along with the HTML: it changes with the docs, so the
 # one-year immutable header from pass 1 would pin a stale copy at the edge.
 rclone copy dist/ "$BUCKET/" \
+  --include "native-ui/**" \
   --include "*.html" \
   --include "llms.txt" \
   --include "sitemap.xml" \

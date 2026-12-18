@@ -1,0 +1,265 @@
+/* Shared tokens also style the first paint, before any application code. */
+html[data-legacy-theme] {
+  --legacy-bg: #f5f7fb;
+  --legacy-surface: #fff;
+  --legacy-raised: #f1f4f9;
+  --legacy-line: #d7dfea;
+  --legacy-text: #182438;
+  --legacy-muted: #526179;
+  --legacy-accent: color-mix(in srgb, var(--legacy-brand) 84%, #141e31);
+  --legacy-soft: color-mix(in srgb, var(--legacy-brand) 10%, var(--legacy-surface));
+  color-scheme: light;
+}
+html[data-legacy-theme="dark"] {
+  --legacy-bg: #101621;
+  --legacy-surface: #192230;
+  --legacy-raised: #232f40;
+  --legacy-line: #36455a;
+  --legacy-text: #edf2fb;
+  --legacy-muted: #b0bfd3;
+  --legacy-accent: color-mix(in srgb, var(--legacy-brand) 45%, white);
+  --legacy-soft: color-mix(in srgb, var(--legacy-brand) 25%, var(--legacy-surface));
+  color-scheme: dark;
+  background-color: var(--legacy-bg);
+}
+html[data-legacy-theme="dark"] body {
+  background-color: var(--legacy-bg);
+  color: var(--legacy-text);
+}
+html[data-legacy-theme="dark"] :where(.card, .panel, .modal-content, .dropdown-menu, .list-group-item, .popover, .toast, .offcanvas) {
+  --bs-body-bg: var(--legacy-surface);
+  --bs-body-color: var(--legacy-text);
+  --bs-border-color: var(--legacy-line);
+  --bs-card-border-color: var(--legacy-line);
+  --bs-dropdown-link-hover-bg: var(--legacy-raised);
+  --bs-table-bg: transparent;
+  background-color: var(--legacy-surface);
+  border-color: var(--legacy-line);
+  color: var(--legacy-text);
+}
+html[data-legacy-theme="dark"] :is(.form-control, .form-select, .custom-select, .input-group-text) {
+  background-color: var(--legacy-raised);
+  color: var(--legacy-text);
+  border-color: var(--legacy-line);
+}
+html[data-legacy-theme="dark"] :is(input,textarea)::placeholder {
+  color: var(--legacy-muted);
+  opacity: 1;
+}
+html[data-legacy-theme="dark"] .text-muted {
+  color: var(--legacy-muted) !important;
+}
+html[data-legacy-theme] :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--legacy-accent);
+  outline-offset: 3px;
+}
+html[dir="rtl"] :where(h1,h2,h3,h4,h5,h6,button,label,a,li,th,td) {
+  letter-spacing: normal;
+}
+html[dir="rtl"] :where(input[type="email"],input[type="tel"],input[type="url"],input[type="number"],code,pre,kbd) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+html[data-legacy-theme="dark"] thead.table-light {
+  --bs-table-bg: var(--legacy-raised);
+  --bs-table-color: var(--legacy-text);
+  --bs-table-border-color: var(--legacy-line);
+}
+html[lang="ar"] :where(.card-title, .page-title, .nav-link, .dropdown-item, .btn, label) {
+  letter-spacing: normal;
+}
+/* Page preferences are independent of every template's dropdown implementation. */
+button.legacy-trigger, #legacy-prefs {
+  box-sizing: border-box;
+  position: fixed;
+  inset: auto;
+  inset-inline-end: max(16px, env(safe-area-inset-right));
+  inset-block-end: calc(16px + env(safe-area-inset-bottom));
+  color: var(--legacy-text);
+  background: var(--legacy-surface);
+  font: 500 14px/1.5 system-ui, sans-serif;
+  text-align: start;
+  border: 1px solid var(--legacy-line);
+  box-shadow: 0 4px 16px #0e1c3721, 0 1px 3px #0c193511;
+  margin: 0;
+  padding: 0;
+  text-transform: none;
+  letter-spacing: normal;
+}
+button.legacy-trigger {
+  z-index: 1025;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+button.legacy-trigger:hover, button.legacy-trigger[aria-expanded="true"] {
+  color: var(--legacy-accent);
+  background: var(--legacy-soft);
+  border-color: var(--legacy-accent);
+}
+#legacy-prefs {
+  z-index: 1031;
+  width: min(316px, 100vw - 32px);
+  inset-block-end: calc(70px + env(safe-area-inset-bottom));
+  max-height: calc(100dvh - 94px - env(safe-area-inset-bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 10px 40px #07162b30;
+  border-radius: 18px;
+  padding: 16px;
+}
+#legacy-prefs[hidden] { display: none !important; }
+#legacy-prefs * { box-sizing: border-box; }
+#legacy-prefs .lp-head, #legacy-prefs .lp-options, #legacy-prefs label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#legacy-prefs .lp-head {
+  justify-content: space-between;
+  font-size: 16px;
+  font-weight: 650;
+}
+#legacy-prefs button {
+  display: grid;
+  place-items: center;
+  color: inherit;
+  background: var(--legacy-raised);
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  height: 32px;
+  width: 32px;
+}
+#legacy-prefs fieldset {
+  margin: 12px 0 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+#legacy-prefs legend {
+  float: none;
+  display: block;
+  width: auto;
+  font: 600 13px/1.6 system-ui, sans-serif;
+  color: var(--legacy-muted);
+  margin: 0 0 6px;
+  padding: 0;
+  border: 0;
+}
+#legacy-prefs .lp-options {
+  background: var(--legacy-raised);
+  padding: 4px;
+  border-radius: 12px;
+}
+#legacy-prefs label {
+  flex: 1 1 0;
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 1px;
+  border-radius: 9px;
+  flex-direction: column;
+  cursor: pointer;
+  text-transform: none;
+  font: 500 13px/1.55 system-ui, sans-serif;
+  color: var(--legacy-muted);
+  letter-spacing: normal;
+}
+#legacy-prefs label:has(input:checked) {
+  background: var(--legacy-surface);
+  box-shadow: 0 1px 5px #0c19351a;
+  color: var(--legacy-accent);
+  font-weight: 650;
+}
+#legacy-prefs input[type="radio"] {
+  display: block;
+  opacity: 0;
+  position: absolute;
+  height: 1px;
+  width: 1px;
+  margin: 0;
+}
+#legacy-prefs label:focus-within {
+  outline: 2px solid var(--legacy-accent);
+  outline-offset: 1px;
+}
+#legacy-prefs svg, .legacy-trigger svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  margin: 0;
+  width: 19px;
+  height: 19px;
+}
+.legacy-trigger svg { width: 22px; height: 22px; }
+@media print {
+  button.legacy-trigger, #legacy-prefs { display: none !important; }
+}
+html[data-legacy-theme] #legacy-prefs :is(.lp-search,.lp-notifications) {
+  display:block;
+  width:100%;
+  height:auto;
+  font:inherit;
+  font-weight:600;
+  padding:.65rem .5rem;
+  margin-block-start:.75rem;
+  background:var(--legacy-soft);
+  color:var(--legacy-accent);
+  border:1px solid var(--legacy-line);
+  border-radius:.4rem;
+  cursor:pointer;
+}
+
+/* No visual override is applied until the user chooses one. */
+html[data-desk-type=system] { --desk-font:system-ui,sans-serif; }
+html[data-desk-type=serif] { --desk-font:Georgia,"Times New Roman",serif; }
+html[data-desk-type] body,
+html[data-desk-type] body :is(button,input,select,textarea,h1,h2,h3,h4,h5,h6,.card-title,.nav-link) {
+  font-family:var(--desk-font) !important;
+}
+html[data-desk-density=compact] { --desk-pad:.7rem; --desk-row:.35rem; }
+html[data-desk-density=roomy] { --desk-pad:1.5rem; --desk-row:.95rem; }
+html[data-desk-density] body :is(.card-body,.dashboard-card-body,.tool-card > .tool-body,.m-card,.notika-shadow) {
+  padding-block:var(--desk-pad) !important;
+}
+html[data-desk-density] body :is(.table,.m-table,.tool-table table) :is(td,th) {
+  padding-block:var(--desk-row) !important;
+}
+@media (min-width:992px) {
+  html[data-desk-nav=compact] { --desk-nav-pad:.4rem; }
+  html[data-desk-nav=roomy] { --desk-nav-pad:.85rem; }
+  html[data-desk-nav] body :is(.navbar-sidebar .navbar__list > li > a, .sidebar-menu .metismenu > li > a,
+    .sidebar .nav-link, .admin-sidebar .nav-link, #sidebar .nav-link, .nav-left-sidebar .nav-link,
+    .left-panel .nav-link, .notika-navbar .nav-link) {
+    padding-block:var(--desk-nav-pad) !important;
+    height:auto;
+  }
+  html[data-desk-nav=compact] body .notika-navbar .nav-link { padding-inline:.55rem !important; }
+  html[data-desk-nav=text] body .notika-navbar .nav-link :is(i,svg) { display:none !important; }
+}
+
+button.legacy-trigger .lp-unread {
+  position: absolute;
+  inset-block-start: -5px;
+  inset-inline-end: -5px;
+  min-width: 20px;
+  padding-inline: 4px;
+  line-height: 18px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 12px;
+  border: 1px solid var(--legacy-surface);
+  color: var(--legacy-surface);
+  background: var(--legacy-accent);
+  pointer-events: none;
+}
+button.legacy-trigger .lp-unread[hidden] { display: none; }

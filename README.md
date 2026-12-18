@@ -17,6 +17,14 @@
 
 Built for 2026 by [Colorlib](https://colorlib.com). **[Live demo →](https://preview.colorlib.com/theme/gentelella/)**
 
+## Try the Gentelella dashboard
+
+Find a recent order, inspect its details and open the orders view. Open **Enterprise orders** in Reports and select **Ask analyst** to explore the sample data.
+
+**[Gentelella 4.3.0](https://github.com/ColorlibHQ/gentelella/releases/tag/v4.3.0)** · [Try Client milestones](https://preview.colorlib.com/theme/gentelella/production/index.html?tool=focus) · [33 components](https://gentelella.colorlib.com/components/) · [Page builder](https://preview.colorlib.com/theme/gentelella/production/index.html?tool=templates) · [Guides](https://gentelella.colorlib.com/docs/)
+
+The [dashboard guide](DASHBOARD.md) covers local setup, rearranging dashboard sections, exporting HTML and running the browser tests.
+
 ## Also available for your stack
 
 The same dashboard, in the framework you already use — you're looking at the **HTML** edition:

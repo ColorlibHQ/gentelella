@@ -352,3 +352,19 @@
   color: var(--primary);
   font-weight: var(--font-weight-medium);
 }
+
+// Let each filter stack independently when the orders card narrows.
+#recent-orders {
+  scroll-margin-top: 80px;
+
+  .order-filters {
+    padding: var(--space-3) var(--space-4);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+
+    .form-control { flex: 1 1 130px; min-width: 0; }
+    input.form-control { flex: 2 1 200px; }
+  }
+}

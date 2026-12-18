@@ -37,6 +37,7 @@ export async function initTables() {
   const { default: DataTable } = await import('datatables.net');
 
   tables.forEach((table) => {
+    if (DataTable.isDataTable(table)) {return;}
     const columnDefs = [];
     table.querySelectorAll('thead th').forEach((th, i) => {
       if (th.dataset.orderable === 'false') {
@@ -75,6 +76,29 @@ export async function initTables() {
 
     if (serverSide) {
       wireFilters(table, dt, ajaxUrl);
+    } else if (table.querySelector('#orders-rows')) {
+      const filter = document.getElementById('order-status');
+      const count = document.getElementById('order-count');
+      const update = () => dt.column(4).search(filter.value, { exact: true }).draw();
+      dt.on('draw', () => {
+        const total = dt.rows({ search: 'applied' }).count();
+        count.textContent = total + (total === 1 ? ' order' : ' orders');
+      });
+      filter.addEventListener('change', () => {
+        try {
+          localStorage.setItem('gentelella.order-status.v1', filter.value);
+          const data = JSON.parse(localStorage.getItem('gentelella.dashboard.v1'));
+          if (Array.isArray(data?.rows)) {
+            localStorage.setItem('gentelella.dashboard.v1', JSON.stringify({ filter: filter.value, rows: data.rows }));
+          }
+        } catch { /* The URL still captures the current filter. */ }
+        const url = new URL(window.location.href);
+        if (filter.value) {url.searchParams.set('status', filter.value);}
+        else {url.searchParams.delete('status');}
+        history.replaceState(null, '', url);
+        update();
+      });
+      update();
     }
 
     if (table.hasAttribute('data-selectable') || hasRowCheckboxes(table)) {
@@ -238,7 +262,7 @@ function wireRowSelection(table, dt) {
  * card header to put it in.
  */
 function ensureExportButton(table) {
-  const existing = table.closest('.card')?.querySelector('[data-export-btn]');
+  const existing = table.closest('.card')?.querySelector('[data-export-btn]') || document.querySelector('.page-actions [data-export-btn]');
   if (existing) {return existing;}
 
   const header = table.closest('.card')?.querySelector('.card-header');
@@ -295,7 +319,8 @@ function wireCsvExport(table, dt) {
   const btn = ensureExportButton(table);
   if (!btn) {return;}
 
-  btn.addEventListener('click', () => {
+  btn.addEventListener('click', (event) => {
+    event.preventDefault();
     const rows = [];
     const headers = [];
     dt.columns().every(function () {
@@ -328,7 +353,7 @@ function wireCsvExport(table, dt) {
 }
 
 function csvEscape(v) {
-  const s = String(v ?? '');
+  const s = String(v ?? '').replace(/^[=+@-]/, "'$&");
   if (/[",\n]/.test(s)) {return `"${s.replace(/"/g, '""')}"`;}
   return s;
 }

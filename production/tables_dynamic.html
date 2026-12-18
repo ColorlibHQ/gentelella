@@ -22,8 +22,8 @@
         <h1 class="page-title">Server data — orders</h1>
       </div>
       <div class="page-actions">
-        <button class="btn btn-outline">Refresh</button>
-        <button class="btn btn-primary">Export CSV</button>
+        <button data-command="refresh" class="btn btn-outline">Refresh</button>
+        <button data-export-btn class="btn btn-primary">Export CSV</button>
       </div>
     </div>
   </div>
@@ -36,7 +36,7 @@
       </div>
     </div>
     <div class="table-responsive">
-      <table class="table" data-datatable data-page-length="25">
+      <table class="table" data-datatable data-export="orders" data-page-length="25">
         <thead>
           <tr>
             <th>Order #</th><th>Customer</th><th>Item</th><th>Qty</th><th>Total</th><th>Channel</th><th>Status</th><th>Date</th>

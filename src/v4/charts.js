@@ -958,6 +958,31 @@ export async function initCharts() {
 
   buildAll();
 
+  // Sample time series keep their selected window when charts are rebuilt.
+  const ranges = { index: [7, 30, 90], index2: [7, 30, 90, 12], index4: [7, 24, 60] };
+  const page = location.pathname.split('/').pop().replace(/\.html$/, '') || 'index';
+  const range = ranges[page];
+  function applyWindow(entry) {
+    const buttons = [...entry.el.closest('.card')?.querySelectorAll('.chart-tab') || []];
+    if (!range || !buttons.length) {return;}
+    if (!entry.source) {entry.source = entry.instance.getOption();}
+    const select = (index) => {
+      const size = range[index];
+      const unit = page === 'index2' && index === 3 ? 'm' : page === 'index4' ? ['d', 'h', 'min'][index] : 'd';
+      const source = entry.source;
+      const labels = Array.from({ length: size }, (_, i) => (i + 1) + unit);
+      const series = source.series.map(({ data }) => ({
+        data: labels.map((_, i) => Math.round(data[i % data.length] * (1 + Math.floor(i / data.length) * 0.015)))
+      }));
+      entry.el.dataset.period = size + unit;
+      entry.instance.setOption({ xAxis: { data: size === source.xAxis[0].data.length && unit !== 'h' ? source.xAxis[0].data : labels }, series });
+      buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+    };
+    buttons.forEach((button, i) => { button.onclick = () => select(i); });
+    select(Math.max(0, buttons.findIndex((button) => button.classList.contains('active'))));
+  }
+  mounted.forEach(applyWindow);
+
   // Resize all charts on viewport changes.
   let timer;
   window.addEventListener('resize', () => {
@@ -974,6 +999,7 @@ export async function initCharts() {
     mounted.forEach((m) => {
       m.instance.dispose();
       m.instance = m.factory(echartsCore, m.el, t);
+      applyWindow(m);
     });
   };
   const themeObserver = new MutationObserver((records) => {

@@ -1,3 +1,4 @@
+import { changeTheme } from './preferences.js';
 // Settings page interactivity:
 // - Persist every toggle / radio / form input to localStorage by stable key
 // - Restore values on next visit
@@ -32,7 +33,7 @@ function save(data) {
 
 function toggleKey(toggle) {
   const row = toggle.closest('.settings-toggle-row');
-  const label = row?.querySelector('.label')?.textContent.trim();
+  const label = row?.dataset.setting;
   if (!label) {return null;}
   const section = toggle.closest('.settings-section')?.id || 'general';
   return `toggle:${section}:${label}`;
@@ -71,29 +72,16 @@ function initRadios() {
   const stored = load();
   document.querySelectorAll('.theme-options input[type="radio"]').forEach((r) => {
     const k = `radio:${r.name}`;
-    if (stored[k] === r.value) {r.checked = true;}
+    if (r.name !== 'theme' && stored[k] === r.value) {r.checked = true;}
     r.addEventListener('change', () => {
       if (!r.checked) {return;}
       const data = load();
       data[k] = r.value;
       save(data);
       // Side-effect: theme radio actually applies the theme.
-      if (r.name === 'theme') {applyThemeChoice(r.value);}
+      if (r.name === 'theme') {changeTheme(r.value);}
     });
   });
-}
-
-function applyThemeChoice(choice) {
-  if (choice === 'system') {
-    try { localStorage.removeItem('theme'); } catch (_e) { /* ignore */ }
-    const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-  } else {
-    try { localStorage.setItem('theme', choice); } catch (_e) { /* ignore */ }
-    document.documentElement.setAttribute('data-theme', choice);
-  }
-  const btn = document.querySelector('.theme-toggle');
-  if (btn) {btn.setAttribute('aria-pressed', choice === 'dark' ? 'true' : 'false');}
 }
 
 // ────────────────────────
@@ -206,7 +194,7 @@ function initIntegrations() {
 function initSessions() {
   document.querySelectorAll('.session-row').forEach((row) => {
     const btn = row.querySelector('.btn');
-    if (!btn || btn.textContent.trim().toLowerCase() !== 'revoke') {return;}
+    if (!btn || btn.dataset.actionKey !== 'revoke') {return;}
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -239,7 +227,7 @@ function initSessions() {
 
 function initDanger() {
   document.querySelectorAll('.danger-row .btn').forEach((btn) => {
-    const label = btn.textContent.trim().toLowerCase();
+    const label = btn.dataset.actionKey;
     if (label === 'export') {
       btn.addEventListener('click', (e) => {
         e.preventDefault();
@@ -326,7 +314,7 @@ function initDanger() {
 
 function initTeam() {
   const inviteBtn = [...document.querySelectorAll('#team .btn-primary')]
-    .find((b) => b.textContent.trim().toLowerCase().includes('invite'));
+    .find((b) => b.dataset.actionKey === 'invite');
   if (inviteBtn) {
     inviteBtn.addEventListener('click', (e) => {
       e.preventDefault();
@@ -369,7 +357,7 @@ function initTeam() {
   }
 
   document.querySelectorAll('#team .session-row .btn').forEach((btn) => {
-    if (btn.textContent.trim().toLowerCase() !== 'manage') {return;}
+    if (btn.dataset.actionKey !== 'manage') {return;}
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();

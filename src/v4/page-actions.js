@@ -1,246 +1,342 @@
-// Gentelella v4 — global page action handlers.
-//
-// Wires up common button intents that show up across pages so the template
-// has real interactivity instead of generic toast feedback. All handlers
-// guard against pages that already have specific wiring (the global handler
-// only fires when no other handler called preventDefault).
-//
-// Handled by button text or aria-label:
-//   • Print           → window.print()
-//   • Export*         → CSV/JSON download (or invokes data-export on a table)
-//   • Compose / New … → opens a contextual modal
-//   • Refresh         → flashes a "refreshed" pulse on nearby card; re-init charts
-//   • Share           → copies current URL to clipboard
-//   • Cancel / Reset  → resets form / closes modal (already native)
-
+// Native, local-only demo actions. Explicit command keys survive translated labels.
 import { showToast } from './toast.js';
 import { showModal } from './modal.js';
+import { bindDirectory, bindProfile, bindCatalog } from './records.js';
+import { el, t, all, find, read, save, fields, compose, download } from './action-base.js';
+function report(table) {
+  const lines = [...table.rows].map(row =>
+    Array.from(
+      row.cells,
+      cell =>
+        '"' +
+        cell.innerText
+          .trim()
+          .replace(/\s+/g, ' ')
+          .replace(/^[=+@-]/, "'$&")
+          .replace(/"/g, '""') +
+        '"'
+    ).join(',')
+  );
+  download('report.csv', lines.join('\r\n'), 'text/csv;charset=utf-8');
+}
 
-const RX = {
-  print:    /^print$/i,
-  export:   /^(export|download)( pdf| csv)?$/i,
-  refresh:  /^refresh$/i,
-  share:    /^share$/i,
-  compose:  /^(compose|new chat|new message|new email)$/i,
-  newDeal:  /^(new deal|new project|new event|new task|\+ ?new)$/i,
-  add:      /^(\+ ?invite|\+ ?invite user|\+ ?invite member|invite|add (member|user|customer|contact))$/i
-};
-
-function matchAction(label) {
-  for (const [name, rx] of Object.entries(RX)) {
-    if (rx.test(label)) {return name;}
+function viewCard(card) {
+  const body = el('div', '');
+  const part = find('.card-body', card).cloneNode(true);
+  const rows = all('tbody tr', part);
+  const actions = [];
+  if (rows.length) {
+    const search = el('input', 'form-control');
+    search.type = 'search';
+    search.placeholder = t('Filter', 'Filtrar', 'تصفية');
+    search.setAttribute('aria-label', search.placeholder);
+    const original = rows[0].parentElement;
+    search.oninput = () =>
+      original.replaceChildren(
+        ...rows.filter(row =>
+          row.textContent.toLowerCase().includes(search.value.toLowerCase().trim())
+        )
+      );
+    body.append(search);
+    actions.push({ label: 'CSV', action: () => report(find('table', part)) });
   }
-  return null;
+  body.append(part);
+  showModal({ title: find('.card-title', card).textContent, body, size: 'lg', actions });
 }
-
-function getLabel(btn) {
-  return (btn.getAttribute('aria-label') || btn.textContent || '').trim().replace(/\s+/g, ' ');
-}
-
-// ── Action implementations ──
-
-function doPrint() { window.print(); }
-
-function doRefresh(btn) {
-  const card = btn.closest('.card');
-  if (card) {
-    card.classList.add('is-refreshing');
-    setTimeout(() => card.classList.remove('is-refreshing'), 700);
+function dashboards(page, actions) {
+  if (!/^index[234]$/.test(page)) {
+    return;
   }
-  // Force charts to repaint by dispatching themechange on this card's chart
-  // hosts (charts.js listens globally; restricted dispatch keeps it scoped).
-  document.documentElement.dispatchEvent(new CustomEvent('themechange'));
-  showToast('Refreshed', { variant: 'success' });
-}
-
-async function doShare() {
-  try {
-    if (navigator.share) {
-      await navigator.share({ title: document.title, url: location.href });
-    } else {
-      await navigator.clipboard.writeText(location.href);
-      showToast('Link copied to clipboard', { variant: 'success' });
+  for (const link of all('.card-header a[href="#"]')) {
+    link.onclick = event => {
+      event.preventDefault();
+      viewCard(link.closest('.card'));
+    };
+  }
+  if (page === 'index2') {
+    const samples = [
+      ['10,003', '36.5%', '534', '3:38'],
+      ['42,871', '38.4%', '2,315', '3:42'],
+      ['128,613', '37.1%', '6,945', '3:55']
+    ];
+    all('[name=rng]').forEach(
+      (input, i) =>
+        (input.onchange = () => {
+          all('.stat-value').forEach((node, j) => {
+            if (samples[i][j]) {
+              node.textContent = samples[i][j];
+            }
+          });
+          all('.stat-subtext').forEach(
+            node => (node.textContent = node.textContent.replace(/\d+/, [7, 30, 90][i]))
+          );
+          all('.chart-tab')[i]?.click();
+        })
+    );
+  }
+  if (page === 'index3') {
+    const box = find('.row.col-4 .card');
+    const label = find('.card-subtitle', box);
+    const amount = find('.card-body > div', box);
+    const original = amount.textContent;
+    const periods = ['Q1 2026', 'Q2 2026', 'Q3 2026', 'Q4 2026'];
+    const button = find('[data-command=quarter]');
+    const extra = el('div', 'card-body');
+    box.append(extra);
+    const quarter = () => read('quarter')[0] || periods[0];
+    function update() {
+      button.textContent = quarter();
+      const deals = read('deals').filter(deal => deal[3] === quarter());
+      const i = periods.indexOf(quarter());
+      const total =
+        Number(original.replace(/\D/g, '')) +
+        i * 28000 +
+        deals.reduce((sum, row) => sum + Number(row[1]), 0);
+      amount.textContent = '$' + total.toLocaleString('en-US');
+      label.textContent =
+        42 + i + deals.length + ' ' + t('active deals', 'operaciones activas', 'صفقات نشطة');
+      extra.hidden = !deals.length;
+      extra.replaceChildren(
+        ...deals.map(([name, value, stage]) => el('div', '', name + ' · $' + value + ' · ' + stage))
+      );
     }
-  } catch (_e) { /* user cancelled */ }
-}
-
-function doExport(_btn) {
-  // If there's a data-export table on this page, trigger that instead.
-  const exportable = document.querySelector('table[data-export]');
-  if (exportable) {
-    const exportBtn = exportable.closest('.card')?.querySelector('[data-export-btn]');
-    if (exportBtn) { exportBtn.click(); return; }
+    actions.quarter = () =>
+      fields(
+        t('Quarter', 'Trimestre', 'الربع'),
+        [[t('Period', 'Período', 'الفترة'), periods, quarter()]],
+        values => {
+          if (!save('quarter', values)) {
+            return false;
+          }
+          update();
+        }
+      );
+    actions.deal = () =>
+      fields(
+        t('New deal', 'Nueva operación', 'صفقة جديدة'),
+        [
+          [t('Deal name', 'Nombre', 'الاسم')],
+          ['USD', 'number'],
+          [t('Stage', 'Fase', 'المرحلة'), ['Lead', 'Qualified', 'Proposal', 'Negotiation']]
+        ],
+        values => {
+          if (!save('deals', [[...values, quarter()], ...read('deals')])) {
+            return false;
+          }
+          update();
+        }
+      );
+    update();
   }
-  // Otherwise download the current page title + URL as a tiny report.
-  const stamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
-  const slug = document.title.replace(/\s+\|.*$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  const filename = `${slug || 'export'}-${stamp}.json`;
-  const payload = JSON.stringify({
-    page: document.title,
-    url: location.href,
-    exportedAt: new Date().toISOString(),
-    note: 'Replace this stub with your real data exporter — the same download flow works.'
-  }, null, 2);
-  const blob = new Blob([payload], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = filename;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 0);
-  showToast(`Exported ${filename}`, { variant: 'success' });
+  if (page === 'index4') {
+    const timeline = find('.timeline');
+    const services = all('main table.table')[1];
+    actions.status = () => viewCard(services.closest('.card'));
+    actions.runbook = () =>
+      showModal({
+        title: t('Runbook', 'Procedimiento', 'دليل التشغيل'),
+        body: el(
+          'p',
+          '',
+          t(
+            'Review service status. Start a drill, record the affected service, then resolve the simulated incident in the timeline.',
+            'Revisa el estado, inicia un simulacro y resuélvelo en la cronología.',
+            'راجع الحالة ثم ابدأ تمرينًا وحل الحادث في السجل.'
+          )
+        )
+      });
+    function render() {
+      all('[data-drill]', timeline).forEach(item => item.remove());
+      read('drills').forEach(([service, resolved], index) => {
+        const card = el('div', 'timeline-item ' + (resolved ? 'is-green' : 'is-yellow'));
+        card.dataset.drill = '';
+        card.append(el('div', 'ti-title', t('Drill', 'Simulacro', 'تمرين') + ' · ' + service));
+        if (resolved) {
+          card.append(el('div', 'ti-desc', t('Resolved', 'Resuelto', 'تم الحل')));
+        } else {
+          const finish = el('button', 'btn btn-outline btn-sm', t('Resolve', 'Resolver', 'حل'));
+          finish.onclick = () => {
+            const entries = read('drills');
+            entries[index][1] = true;
+            if (save('drills', entries)) {
+              render();
+            }
+          };
+          card.append(finish);
+        }
+        timeline.prepend(card);
+      });
+    }
+    actions.drill = () =>
+      fields(
+        t('Incident drill', 'Simulacro', 'تمرين'),
+        [
+          [
+            t('Service', 'Servicio', 'الخدمة'),
+            all('tbody tr', services).map(row => row.cells[0].textContent)
+          ]
+        ],
+        ([name]) => {
+          if (!save('drills', [...read('drills'), [name, false]])) {
+            return false;
+          }
+          render();
+          timeline.scrollIntoView({ block: 'center' });
+        }
+      );
+    render();
+  }
 }
-
-function composeModal() {
-  showModal({
-    title: 'New message',
-    size: 'lg',
-    body: `
-      <div class="form-group">
-        <label class="form-label">To</label>
-        <input class="form-control" type="email" placeholder="name@example.com">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Subject</label>
-        <input class="form-control" placeholder="Subject">
-      </div>
-      <div class="form-group" style="margin-bottom:0">
-        <label class="form-label">Message</label>
-        <textarea class="form-control" rows="6" placeholder="Write your message…"></textarea>
-      </div>
-    `,
-    actions: [
-      { label: 'Discard', variant: 'ghost' },
-      { label: 'Save draft', variant: 'outline', action: () => showToast('Draft saved', { variant: 'success' }) },
-      { label: 'Send', variant: 'primary', action: () => showToast('Message sent', { variant: 'success' }) }
-    ]
-  });
+function customers(actions) {
+  const table = find('table[data-export=customers]');
+  const template = table.tBodies[0].rows[0].cloneNode(true);
+  function insert(row) {
+    const clone = template.cloneNode(true);
+    find('.cell-avatar', clone).textContent = row[0][0];
+    find('.cell-strong', clone).textContent = row[0];
+    clone.cells[2].textContent = row[1];
+    find('.chip', clone).textContent = row[2];
+    clone.cells[5].textContent = '$' + row[3];
+    clone.cells[6].textContent = row[4];
+    table.tBodies[0].prepend(clone);
+  }
+  read('customers').forEach(insert);
+  actions.customer = () =>
+    fields(
+      t('Add customer', 'Añadir cliente', 'إضافة عميل'),
+      [
+        [t('Name', 'Nombre', 'الاسم')],
+        [t('Company', 'Empresa', 'الشركة')],
+        [t('Plan', 'Plan', 'الخطة'), ['Pro', 'Starter', 'Business']],
+        ['MRR (USD)', 'number']
+      ],
+      values => {
+        if (
+          !save('customers', [...read('customers'), [...values, new Date().toLocaleDateString()]])
+        ) {
+          return false;
+        }
+        location.reload();
+      }
+    );
 }
-
-function newGenericModal(label) {
-  // "New deal", "New project", "New event", "+ New" etc — show a tailored
-  // form. Use the label to pick the title/fields without a giant switch.
-  const isEvent = /event/i.test(label);
-  const isTask  = /task/i.test(label);
-  const isDeal  = /deal/i.test(label);
-  const isProject = /project/i.test(label);
-
-  const title = isEvent ? 'New event'
-    : isTask ? 'New task'
-      : isDeal ? 'New deal'
-        : isProject ? 'New project'
-          : 'Create new';
-
-  const body = `
-    <div class="form-group">
-      <label class="form-label">${isEvent ? 'Event title' : isTask ? 'Task' : isDeal ? 'Deal name' : 'Title'}</label>
-      <input class="form-control" placeholder="${isEvent ? 'Q2 design review' : 'Untitled'}" autofocus>
-    </div>
-    ${isDeal ? `
-      <div class="form-row">
-        <div class="form-group"><label class="form-label">Value (USD)</label><input class="form-control" type="number" placeholder="25000"></div>
-        <div class="form-group"><label class="form-label">Stage</label>
-          <select class="form-control"><option>Lead</option><option>Qualified</option><option>Proposal</option><option>Negotiation</option><option>Closed won</option></select>
-        </div>
-      </div>
-    ` : ''}
-    ${isEvent ? `
-      <div class="form-row">
-        <div class="form-group"><label class="form-label">Start</label><input class="form-control" type="datetime-local"></div>
-        <div class="form-group"><label class="form-label">End</label><input class="form-control" type="datetime-local"></div>
-      </div>
-    ` : ''}
-    ${isProject ? `
-      <div class="form-group">
-        <label class="form-label">Description</label>
-        <textarea class="form-control" rows="3" placeholder="What problem are we solving?"></textarea>
-      </div>
-    ` : ''}
-    <div class="form-group" style="margin-bottom:0">
-      <label class="form-label">${isEvent ? 'Notes' : 'Description'}</label>
-      <textarea class="form-control" rows="3" placeholder="Optional…"></textarea>
-    </div>
-  `;
-  showModal({
-    title, body, size: 'md',
-    actions: [
-      { label: 'Cancel', variant: 'ghost' },
-      { label: 'Create', variant: 'primary', action: () => showToast(`${title} saved`, { variant: 'success' }) }
-    ]
-  });
-}
-
-function inviteModal() {
-  showModal({
-    title: 'Invite member',
-    body: `
-      <div class="form-group">
-        <label class="form-label">Email address</label>
-        <input class="form-control" type="email" placeholder="colleague@example.com" autofocus>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Role</label>
-        <select class="form-control"><option>Member</option><option>Admin</option><option>Owner</option></select>
-      </div>
-      <div class="form-group" style="margin-bottom:0">
-        <label class="form-label">Personal message (optional)</label>
-        <textarea class="form-control" rows="3" placeholder="Welcome to the team!"></textarea>
-      </div>
-    `,
-    actions: [
-      { label: 'Cancel', variant: 'ghost' },
-      { label: 'Send invite', variant: 'primary', action: () => showToast('Invite sent', { variant: 'success' }) }
-    ]
-  });
-}
-
-// ── Wire-up ──
-
-const handlers = {
-  print:    doPrint,
-  export:   (btn) => doExport(btn),
-  refresh:  (btn) => doRefresh(btn),
-  share:    () => doShare(),
-  compose:  () => composeModal(),
-  newDeal:  (btn) => newGenericModal(getLabel(btn)),
-  add:      () => inviteModal()
-};
-
-/**
- * Wire up shared page-action behavior. Idempotent — safe to call multiple
- * times; subsequent calls are no-ops.
- */
 export function initPageActions() {
-  if (initPageActions._wired) {return;}
-  initPageActions._wired = true;
-
-  // Skip controls that already have their own click pipeline.
-  const SKIP_SELECTOR = [
-    '.toggle', '.todo-cb', '.chart-tab', '.card-opt-btn', '.chip', '.chip-close',
-    '.menu-item', '.sidebar-toggle', '.theme-toggle', '.more-btn', '.nav-link',
-    '.inbox-folder', '.tb-notifications', '.tb-messages', '.tb-avatar', '.modal-close'
-  ].join(', ');
-
-  document.addEventListener('click', (e) => {
-    if (e.defaultPrevented) {return;}
-    const btn = e.target.closest('button, a.btn');
-    if (!btn) {return;}
-
-    // Buttons inside floating UI / interactive lists handle themselves.
-    if (btn.closest('.menu-popover, .toast-host, .calendar-grid, #inbox-list, #inbox-root, #fm-grid, .modal-backdrop, [data-rich-text]')) {return;}
-    if (btn.matches(SKIP_SELECTOR)) {return;}
-    if (!btn.matches('.btn, .tb-btn')) {return;}
-
-    // Buttons with onclick="" are wired in HTML — let those run.
-    if (btn.hasAttribute('onclick')) {return;}
-    // Submit buttons → form submit handler in main-v4.js
-    if (btn.type === 'submit') {return;}
-
-    const label = getLabel(btn);
-    if (!label) {return;}
-    const action = matchAction(label);
-    if (!action) {return;}
-
-    e.preventDefault();
-    handlers[action]?.(btn);
+  const page = location.pathname
+    .split('/')
+    .pop()
+    .replace(/\.html$/, '');
+  const actions = {
+    print: () => window.print(),
+    export: () => {
+      const existing = find('[data-export-btn]');
+      if (existing) {
+        existing.click();
+        return;
+      }
+      const table = find('main table');
+      if (table) {
+        report(table);
+      }
+    },
+    refresh: () => location.reload(),
+    share: async () => {
+      try {
+        await navigator.clipboard.writeText(location.href);
+        showToast(t('Link copied', 'Enlace copiado', 'تم النسخ'));
+      } catch {
+        const input = el('input', 'form-control');
+        input.value = location.href;
+        input.readOnly = true;
+        input.onfocus = () => input.select();
+        showModal({ title: t('Share', 'Compartir', 'مشاركة'), body: input });
+      }
+    },
+    png: async () => {
+      const { getInstanceByDom } = await import('echarts/core');
+      const plots = all('main [data-chart]')
+        .map(node => getInstanceByDom(node)?.renderToCanvas())
+        .filter(Boolean);
+      if (!plots.length) {
+        return;
+      }
+      const canvas = el('canvas', '');
+      canvas.width = Math.max(...plots.map(p => p.width));
+      canvas.height = plots.reduce((sum, p) => sum + p.height, 0);
+      let y = 0;
+      for (const plot of plots) {
+        canvas.getContext('2d').drawImage(plot, 0, y);
+        y += plot.height;
+      }
+      canvas.toBlob(blob => download('charts.png', blob, 'image/png'));
+    },
+    compose: () => compose(),
+    event: () => {
+      location.href = 'calendar.html';
+    },
+    pricing: () => {
+      location.href = 'pricing_tables.html';
+    },
+    users: () => {
+      location.href = 'user_management.html';
+    },
+    upload: () => {
+      location.href = 'form_upload.html';
+    }
+  };
+  if (page === 'tables') {
+    customers(actions);
+  }
+  dashboards(page, actions);
+  if (page === 'order_detail') {
+    const button = find('[data-command=fulfill]');
+    const label = button.textContent;
+    function refresh() {
+      const done = !!read('fulfilled')[0];
+      button.textContent = done
+        ? t('Fulfilled · Undo', 'Completado · Deshacer', 'تم التنفيذ · تراجع')
+        : label;
+      button.setAttribute('aria-pressed', String(done));
+    }
+    actions.fulfill = () => {
+      if (save('fulfilled', [!read('fulfilled')[0]])) {
+        refresh();
+      }
+    };
+    actions.invoice = () =>
+      compose({
+        subject: 'Invoice #7841',
+        to: find('a[href^="mailto:"]').textContent,
+        body: find('main table').innerText
+      });
+    refresh();
+  }
+  document.addEventListener('click', event => {
+    const trigger = event.target.closest('[data-command]');
+    const command = trigger?.dataset.command;
+    if (
+      !event.defaultPrevented &&
+      command &&
+      Object.hasOwn(actions, command) &&
+      !trigger.hasAttribute('onclick')
+    ) {
+      event.preventDefault();
+      actions[command](trigger);
+    }
   });
+  const setup = () => {
+    if (['contacts', 'projects', 'project_detail'].includes(page)) {
+      bindDirectory(page, actions);
+    }
+    if (['profile', 'settings'].includes(page)) {
+      bindProfile(page, actions);
+    }
+    if (['e_commerce', 'product_detail'].includes(page)) {
+      bindCatalog(page, actions);
+    }
+  };
+  if (document.readyState === 'loading' || document.readyState === 'interactive') {
+    document.addEventListener('DOMContentLoaded', setup, { once: true });
+  } else {
+    setup();
+  }
 }

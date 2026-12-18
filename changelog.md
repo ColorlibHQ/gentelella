@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [4.3.0] - 2026-12-18
+
+- Add Client milestones to the existing menu, linked to local sample records.
+- Expand the page builder to 33 components, editable project files, 24 blocks and interactive HTML downloads.
+- Connect board deadlines, reminders, inbox drafts, bulk archive, team chat, notifications and invoice previews.
+- Add the **Enterprise orders** report with filters, CSV export and an offline analyst that links to the underlying records.
+- Find a recent order, inspect its details and open the orders view.
+- Add a [dashboard builder and page templates](DASHBOARD.md) inside Gentelella. Reorder and hide existing sections, save layouts locally and export reusable HTML.
+- Add dark mode, Spanish and Arabic display preferences, responsive table actions and browser regression coverage.
+- Refresh dependencies and document the static and source editions separately.
+
 ## [4.2.2] - 2026-11-17
 
 ### Fixed

@@ -22,8 +22,8 @@
         <h1 class="page-title">Calendar</h1>
       </div>
       <div class="page-actions">
-        <button class="btn btn-outline">Today</button>
-        <button class="btn btn-primary">
+        <button data-page-action="today" class="btn btn-outline">Today</button>
+        <button data-page-action="new event" class="btn btn-primary">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 8h8M8 4v8"/></svg>
           New event
         </button>
@@ -31,13 +31,14 @@
     </div>
   </div>
 
+  <div data-flow-agenda></div>
   <div class="card">
     <div class="calendar-toolbar">
       <div class="nav-btns">
         <button class="card-opt-btn" aria-label="Previous month"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 3L5 7l4 4"/></svg></button>
         <button class="card-opt-btn" aria-label="Next month"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 3l4 4-4 4"/></svg></button>
       </div>
-      <div class="calendar-month">April 2026</div>
+      <div class="calendar-month" data-start="April 2026">April 2026</div>
       <div class="spacer"></div>
       <div class="chart-tabs">
         <button class="chart-tab">Month</button>

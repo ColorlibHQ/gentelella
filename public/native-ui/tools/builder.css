@@ -1,0 +1,85 @@
+.native-tools .pb-review {
+  overflow-wrap: anywhere;
+  max-height: 45dvh;
+  overflow-y: auto;
+  padding-inline-start: 1.65rem;
+}
+.native-tools .pb-entry {
+  display: grid;
+  gap: 0.35rem;
+  padding-inline-start: 0.85rem;
+  border-inline-start: 3px solid var(--legacy-accent);
+}
+.native-tools .pb-trend {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.3rem;
+  text-align: center;
+}
+.native-tools .pb-trend > div > div {
+  display: flex;
+  height: 8rem;
+  align-items: end;
+  justify-content: center;
+}
+.native-tools .pb-trend > div > div > span {
+  display: block;
+  width: 70%;
+  background: var(--legacy-accent);
+  border-radius: 4px 4px 0 0;
+}
+.native-tools [data-widget] [hidden] {
+  display: none !important;
+}
+.native-tools [data-widget] button[aria-pressed='true'] {
+  border-color: var(--legacy-accent);
+  color: var(--legacy-accent);
+  background: var(--legacy-soft);
+}
+.native-tools .pb-canvas > [data-width] {
+  min-width: 0;
+  container-type: inline-size;
+}
+@container (min-width: 36rem) {
+  .native-tools .pb-canvas {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .native-tools .pb-canvas > * {
+    grid-column: span 6;
+  }
+  .native-tools .pb-canvas > [data-width='half'] {
+    grid-column: span 3;
+  }
+}
+@container (min-width: 48rem) {
+  .native-tools .pb-canvas > [data-width='third'] {
+    grid-column: span 2;
+  }
+}
+.native-tools .pb-configure form.tool-stack {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+}
+.native-tools
+  .pb-configure
+  form.tool-stack
+  > :is(strong, button, .tool-notice, label:has(textarea)) {
+  grid-column: 1 / -1;
+}
+.native-tools .pb-configure form.tool-stack > .tool-field {
+  min-width: 0;
+}
+.native-tools .pb-stack {
+  max-height: 46dvh;
+  overflow: auto;
+  padding: 0.3rem;
+  overscroll-behavior: contain;
+}
+@media (min-width: 971px) and (min-height: 700px) {
+  .native-tools .pb-layout > .tool-card:first-child {
+    position: sticky;
+    top: 5.5rem;
+    max-height: calc(100dvh - 7rem);
+    overflow: auto;
+  }
+}

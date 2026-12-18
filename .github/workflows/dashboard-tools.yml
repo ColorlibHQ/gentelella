@@ -1,0 +1,46 @@
+name: Dashboard checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dashboard-tools-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    defaults:
+      run:
+        working-directory: browser-tests
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: browser-tests/package-lock.json
+      - run: npm ci --no-audit
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm audit --include=dev --audit-level=high
+      - run: npx playwright install --with-deps chromium
+      - name: Check the dashboard and built-in tools
+        working-directory: .
+        run: |
+          npm ci --no-audit
+          npm audit --include=dev --audit-level=high
+          npm run build
+          node browser-tests/scripts/check-tools.mjs
+          node browser-tests/scripts/check-flows.mjs
+          node browser-tests/scripts/check-extensions.mjs
+          node browser-tests/scripts/check-native-display.mjs
+          node browser-tests/scripts/check-interactions.mjs
+          node scripts/test-actions.mjs
+          npm run smoke
